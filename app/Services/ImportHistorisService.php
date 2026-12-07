@@ -311,9 +311,15 @@ class ImportHistorisService
             return $cache[$kunci];
         }
 
+        // Excel lama tidak punya NIK: pengenal yang tersedia hanya nama dan
+        // jenis kelamin. Cocokkan keduanya (anggota lama tanpa JK tetap
+        // boleh cocok) agar dua orang senama beda JK tidak tergabung.
         $anggota = Anggota::withoutGlobalScopes()
             ->where('desa_id', $desaId)
             ->whereRaw('LOWER(nama) = ?', [mb_strtolower($row['nama'])])
+            ->when($row['jenis_kelamin'], fn ($q, $jk) => $q->where(
+                fn ($w) => $w->where('jenis_kelamin', $jk)->orWhereNull('jenis_kelamin')
+            ))
             ->first();
 
         if ($anggota) {

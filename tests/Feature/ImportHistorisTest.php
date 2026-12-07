@@ -180,3 +180,42 @@ it('halaman impor hanya untuk admin desa', function () {
     $this->actingAs(User::factory()->superAdmin()->create())
         ->get(route('impor-historis.index'))->assertForbidden();
 });
+
+it('tidak menggabungkan anggota lama yang senama tetapi beda jenis kelamin', function () {
+    $this->actingAs($this->admin);
+
+    // Sudah ada "SITI AMINAH" laki-laki (orang berbeda) di desa yang sama
+    $lain = Anggota::create([
+        'desa_id' => $this->desa->id,
+        'nama' => 'SITI AMINAH',
+        'nik' => '1300000000000001',
+        'jenis_kelamin' => 'L',
+        'tanggal_gabung' => '2020-01-01',
+        'status' => 'aktif',
+    ]);
+
+    $hasil = importSampel($this);
+
+    // SITI AMINAH di file berjenis kelamin P -> dibuat anggota baru
+    expect($hasil['anggota_baru'])->toBe(3)
+        ->and($hasil['anggota_terhubung'])->toBe(0)
+        ->and(Pinjaman::withoutGlobalScopes()->where('anggota_id', $lain->id)->count())->toBe(0);
+});
+
+it('menghubungkan pinjaman ke anggota lama yang senama dan sejenis kelamin', function () {
+    $this->actingAs($this->admin);
+
+    $sama = Anggota::create([
+        'desa_id' => $this->desa->id,
+        'nama' => 'Siti Aminah',
+        'nik' => '1300000000000002',
+        'jenis_kelamin' => 'P',
+        'tanggal_gabung' => '2020-01-01',
+        'status' => 'aktif',
+    ]);
+
+    $hasil = importSampel($this);
+
+    expect($hasil['anggota_terhubung'])->toBe(1)
+        ->and(Pinjaman::withoutGlobalScopes()->where('anggota_id', $sama->id)->count())->toBe(1);
+});
