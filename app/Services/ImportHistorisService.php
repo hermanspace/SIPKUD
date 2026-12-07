@@ -77,8 +77,15 @@ class ImportHistorisService
      */
     public function parse(string $path): array
     {
+        // Default php.ini produksi (128M / 30 detik) terlalu sempit untuk
+        // file laporan bulanan yang besar; kehabisan memori/waktu adalah
+        // fatal error yang tidak bisa ditangkap try/catch (-> "server error").
+        $this->longgarkanBatas();
+
         $reader = IOFactory::createReaderForFile($path);
-        $reader->setReadDataOnly(false);
+        // Data saja: style/format sel tidak dipakai, dan memuatnya memakan
+        // memori besar. Nilai ter-cache sel berumus tetap terbaca.
+        $reader->setReadDataOnly(true);
 
         // Muat hanya sheet yang dibutuhkan - file asli berisi belasan sheet
         // besar (Monitoring 1200+ baris x 59 kolom) yang tidak relevan.
@@ -462,6 +469,28 @@ class ImportHistorisService
         }
 
         return null;
+    }
+
+    private function longgarkanBatas(): void
+    {
+        $limit = ini_get('memory_limit');
+        if ($limit !== false && $limit !== '-1') {
+            $bytes = (int) $limit;
+            $satuan = strtolower(substr(trim($limit), -1));
+            $bytes *= match ($satuan) {
+                'g' => 1024 ** 3,
+                'm' => 1024 ** 2,
+                'k' => 1024,
+                default => 1,
+            };
+            if ($bytes < 512 * 1024 ** 2) {
+                @ini_set('memory_limit', '512M');
+            }
+        }
+
+        if ((int) ini_get('max_execution_time') !== 0) {
+            @set_time_limit(180);
+        }
     }
 
     private function nilai(Worksheet $sheet, int $row, int $col)

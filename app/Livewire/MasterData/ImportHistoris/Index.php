@@ -84,15 +84,32 @@ class Index extends Component
         // Disk 'local' eksplisit: unggahan Livewire di mode test memakai disk
         // fake internal - tanpa ini file tersimpan di tempat berbeda dari
         // yang dibaca Storage::path().
-        $this->storedPath = $this->uploadFile->storeAs(
-            'import-historis',
-            sprintf('desa-%d-%s.%s', Auth::user()->desa_id, now()->format('YmdHis'), $ext),
-            'local',
-        );
+        try {
+            $stored = $this->uploadFile->storeAs(
+                'import-historis',
+                sprintf('desa-%d-%s.%s', Auth::user()->desa_id, now()->format('YmdHis'), $ext),
+                'local',
+            );
+        } catch (\Throwable $e) {
+            report($e);
+            $stored = false;
+        }
+
+        // storeAs() mengembalikan false (bukan exception) bila folder storage
+        // tidak dapat ditulis - tanpa cek ini properti string menerima false
+        // dan Livewire melempar TypeError (tampil sebagai "server error").
+        if (! is_string($stored) || $stored === '') {
+            $this->reset('uploadFile');
+            $this->pesanError = 'File tidak dapat disimpan di server (izin folder storage). Hubungi administrator sistem.';
+
+            return;
+        }
+        $this->storedPath = $stored;
 
         try {
             $parsed = $service->parse(Storage::path($this->storedPath));
         } catch (\Throwable $e) {
+            report($e);
             Storage::delete($this->storedPath);
             $this->reset('uploadFile', 'storedPath');
             $this->pesanError = $e->getMessage();
@@ -150,6 +167,7 @@ class Index extends Component
                 userId: Auth::id(),
             );
         } catch (\Throwable $e) {
+            report($e);
             $this->pesanError = 'Impor gagal dan seluruh perubahan dibatalkan: '.$e->getMessage();
 
             return;

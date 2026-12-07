@@ -148,6 +148,11 @@ RUN mkdir -p /var/www/html/storage/framework/{sessions,views,cache/data} \
 RUN echo "upload_max_filesize=512M" >> /usr/local/etc/php/conf.d/uploads.ini \
     && echo "post_max_size=520M" >> /usr/local/etc/php/conf.d/uploads.ini
 
+# Batas memori/waktu: default php.ini-production (128M / 30s) membuat impor
+# Excel historis (PhpSpreadsheet) dan restore backup gagal dengan fatal error.
+RUN echo "memory_limit=512M" >> /usr/local/etc/php/conf.d/limits.ini \
+    && echo "max_execution_time=180" >> /usr/local/etc/php/conf.d/limits.ini
+
 # Entrypoint: fix permissions, storage:link, then start Apache
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
