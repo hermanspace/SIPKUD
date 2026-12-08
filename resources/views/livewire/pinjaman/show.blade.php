@@ -98,6 +98,7 @@
                         <th class="px-3 py-2 text-right">Denda</th>
                         <th class="px-3 py-2 text-right">Total</th>
                         <th class="px-3 py-2 text-right">Sisa Pokok</th>
+                        <th class="px-3 py-2"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -111,6 +112,9 @@
                             <td class="px-3 py-2 text-right">{{ number_format($a->denda_dibayar, 0, ',', '.') }}</td>
                             <td class="px-3 py-2 text-right font-medium">{{ number_format($a->total_dibayar, 0, ',', '.') }}</td>
                             <td class="px-3 py-2 text-right text-zinc-500">{{ number_format(max($sisaBerjalan, 0), 0, ',', '.') }}</td>
+                            <td class="px-3 py-2 text-right">
+                                <a href="{{ route('angsuran.kwitansi', $a->id) }}" target="_blank" class="text-xs text-indigo-600 hover:underline">Kwitansi</a>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -122,6 +126,7 @@
                         <td class="px-3 py-2 text-right">{{ number_format($p->angsuran->sum('denda_dibayar'), 0, ',', '.') }}</td>
                         <td class="px-3 py-2 text-right">{{ number_format($p->angsuran->sum('total_dibayar'), 0, ',', '.') }}</td>
                         <td class="px-3 py-2 text-right">{{ number_format($p->sisa_pinjaman, 0, ',', '.') }}</td>
+                        <td></td>
                     </tr>
                 </tfoot>
             </table>

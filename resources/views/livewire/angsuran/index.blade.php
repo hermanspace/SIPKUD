@@ -135,7 +135,10 @@
                             <td class="px-2 py-2 text-right text-xs font-semibold">
                                 Rp {{ number_format($item->total_dibayar, 0, ',', '.') }}
                             </td>
-                            <td class="px-2 py-2 text-right">
+                            <td class="px-2 py-2 text-right whitespace-nowrap">
+                                <flux:button :href="route('angsuran.kwitansi', $item->id)" target="_blank" variant="ghost" size="sm" class="!p-1" title="Cetak kwitansi">
+                                    <flux:icon.printer class="size-3.5" />
+                                </flux:button>
                                 @if(auth()->user()->isAdminDesa())
                                     <flux:button 
                                         wire:click="delete({{ $item->id }})"

@@ -105,6 +105,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('pinjaman/{pinjaman}', App\Livewire\Pinjaman\Show::class)
             ->whereNumber('pinjaman')->name('pinjaman.show');
         Route::get('angsuran', App\Livewire\Angsuran\Index::class)->name('angsuran.index');
+        Route::get('angsuran/{angsuran}/kwitansi', App\Http\Controllers\KwitansiAngsuranController::class)
+            ->whereNumber('angsuran')->name('angsuran.kwitansi');
 
         // Kas Harian
         Route::get('kas', App\Livewire\Kas\Index::class)->name('kas.index');
