@@ -33,8 +33,12 @@ class Create extends Component
 
     public string $new_sektor_nama = '';
 
+    /** Kembali ke Kas Harian setelah simpan bila dibuka dari sana. */
+    public bool $kembaliKeKas = false;
+
     public function mount(): void
     {
+        $this->kembaliKeKas = request()->query('kembali') === 'kas';
         // Hanya Admin Desa yang bisa membuat pinjaman
         Gate::authorize('admin_desa');
 
@@ -119,7 +123,7 @@ class Create extends Component
         Pinjaman::create($validated);
 
         $this->dispatch('success', message: 'Pinjaman berhasil ditambahkan.');
-        $this->redirect(route('pinjaman.index'), navigate: true);
+        $this->redirect(route($this->kembaliKeKas ? 'kas.index' : 'pinjaman.index'), navigate: true);
     }
 
     /**

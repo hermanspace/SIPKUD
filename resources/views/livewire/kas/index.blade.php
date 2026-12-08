@@ -95,13 +95,21 @@
                 />
             </div>
             @if(auth()->user()->isAdminDesa())
-                <flux:button 
-                    wire:navigate 
-                    href="{{ route('kas.create') }}" 
-                    variant="primary"
-                >
-                    Tambah Transaksi
-                </flux:button>
+                <div class="flex flex-wrap gap-2">
+                    <flux:button wire:navigate href="{{ route('angsuran.create', ['kembali' => 'kas']) }}" icon="banknotes">
+                        Bayar Angsuran
+                    </flux:button>
+                    <flux:button wire:navigate href="{{ route('pinjaman.create', ['kembali' => 'kas']) }}" icon="currency-dollar">
+                        Cairkan Pinjaman
+                    </flux:button>
+                    <flux:button 
+                        wire:navigate 
+                        href="{{ route('kas.create') }}" 
+                        variant="primary"
+                    >
+                        Tambah Transaksi
+                    </flux:button>
+                </div>
             @endif
         </div>
 

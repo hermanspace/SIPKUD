@@ -269,7 +269,11 @@ class ImportHistorisService
                 $anggota = $this->anggotaUntuk($desaId, $row, $userId, $cacheAnggota, $hasil, $terpisah);
                 $sektorId = $this->sektorUntuk($desaId, $row['sektor'], $cacheSektor);
 
-                $pinjaman = Pinjaman::create([
+                // createQuietly: event "created" Pinjaman membuat transaksi
+                // kas keluar + jurnal pencairan. Pinjaman historis sudah
+                // dicairkan bertahun-tahun lalu; saldonya cukup dibukukan
+                // lewat satu jurnal memorial saldo awal di bawah.
+                $pinjaman = Pinjaman::createQuietly([
                     'desa_id' => $desaId,
                     'anggota_id' => $anggota->id,
                     'sektor_usaha_id' => $sektorId,

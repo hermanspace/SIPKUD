@@ -27,8 +27,12 @@ class Create extends Component
 
     public string $total_dibayar = '0';
 
+    /** Kembali ke Kas Harian setelah simpan bila dibuka dari sana. */
+    public bool $kembaliKeKas = false;
+
     public function mount(): void
     {
+        $this->kembaliKeKas = request()->query('kembali') === 'kas';
         // Hanya Admin Desa yang bisa membuat angsuran
         Gate::authorize('admin_desa');
 
@@ -161,7 +165,7 @@ class Create extends Component
         AngsuranPinjaman::create($validated);
 
         $this->dispatch('success', message: 'Angsuran berhasil ditambahkan.');
-        $this->redirect(route('angsuran.index'), navigate: true);
+        $this->redirect(route($this->kembaliKeKas ? 'kas.index' : 'angsuran.index'), navigate: true);
     }
 
     public function render()

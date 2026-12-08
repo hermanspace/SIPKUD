@@ -2,10 +2,10 @@
 
 namespace App\Livewire\Kas;
 
-use App\Models\Akun;
 use App\Models\TransaksiKas;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
+use App\Support\AkunKas;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -156,6 +156,13 @@ class Edit extends Component
         }
     }
 
+    public function updatedJenisTransaksi(): void
+    {
+        if ($this->akun_lawan_id && ! AkunKas::lawan($this->jenis_transaksi)->flatten()->contains('id', (int) $this->akun_lawan_id)) {
+            $this->akun_lawan_id = null;
+        }
+    }
+
     public function render()
     {
         $user = Auth::user();
@@ -165,27 +172,11 @@ class Edit extends Component
             ->orderBy('nama_unit')
             ->get();
 
-        $akunKasList = Akun::aktif()
-            ->where('tipe_akun', 'aset')
-            ->where(function ($q) {
-                $q->where('kode_akun', 'like', '1-10%')
-                    ->orWhereLike('nama_akun', '%kas%')
-                    ->orWhereLike('nama_akun', '%bank%');
-            })
-            ->aktif()
-            ->orderBy('kode_akun')
-            ->get();
-
-        $akunLawanList = Akun::aktif()
-            ->aktif()
-            ->orderBy('kode_akun')
-            ->get()
-            ->groupBy('tipe_akun');
-
         return view('livewire.kas.edit', [
             'unitUsahaList' => $unitUsahaList,
-            'akunKasList' => $akunKasList,
-            'akunLawanList' => $akunLawanList,
+            'akunKasList' => AkunKas::kasBank(),
+            'akunLawanList' => AkunKas::lawan($this->jenis_transaksi),
+            'lawanPiutangPinjaman' => AkunKas::adalahPiutangPinjaman($this->akun_lawan_id ? (int) $this->akun_lawan_id : null),
         ]);
     }
 }

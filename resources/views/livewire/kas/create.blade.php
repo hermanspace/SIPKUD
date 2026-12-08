@@ -73,10 +73,10 @@
             </div>
 
             <div>
-                <flux:select wire:model="akun_lawan_id" label="Akun Lawan" required>
+                <flux:select wire:model.live="akun_lawan_id" label="Akun Lawan" required>
                     <option value="">Pilih Akun</option>
                     @foreach($akunLawanList as $tipe => $akunList)
-                        <optgroup label="{{ ucfirst($tipe) }}">
+                        <optgroup label="{{ \App\Support\AkunKas::LABEL[$tipe] ?? ucfirst($tipe) }}">
                             @foreach($akunList as $akun)
                                 <option value="{{ $akun->id }}">{{ $akun->kode_akun }} - {{ $akun->nama_akun }}</option>
                             @endforeach
@@ -85,11 +85,19 @@
                 </flux:select>
                 <flux:text class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                     @if($jenis_transaksi === 'masuk')
-                        Pilih akun pendapatan atau akun aset lainnya
+                        Kas masuk: biasanya pendapatan (jasa, bunga bank, denda), penerimaan hutang/modal, atau pengembalian piutang lain.
                     @else
-                        Pilih akun beban atau akun kewajiban
+                        Kas keluar: biasanya beban/biaya, pembelian inventaris, atau pembayaran hutang.
                     @endif
                 </flux:text>
+                @if($lawanPiutangPinjaman)
+                    <div class="mt-2 p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+                        Pencairan dan angsuran pinjaman anggota sebaiknya dicatat lewat
+                        <a href="{{ route('pinjaman.create', ['kembali' => 'kas']) }}" class="underline" wire:navigate>Cairkan Pinjaman</a> atau
+                        <a href="{{ route('angsuran.create', ['kembali' => 'kas']) }}" class="underline" wire:navigate>Bayar Angsuran</a>,
+                        agar kartu pinjaman dan LPP ikut tercatat. Keduanya otomatis masuk Kas Harian.
+                    </div>
+                @endif
                 <flux:error name="akun_lawan_id" />
             </div>
 
