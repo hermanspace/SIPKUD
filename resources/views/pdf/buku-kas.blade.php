@@ -145,6 +145,17 @@
         </tbody>
     </table>
 
+    @isset($ringkasan)
+        <table style="width:55%; margin-top:14px; margin-left:auto; border-collapse:collapse; page-break-inside:avoid;">
+            <tr><td style="padding:4px 8px;">Saldo awal</td><td class="text-right" style="padding:4px 8px;">Rp {{ number_format($ringkasan['saldo_awal'], 0, ',', '.') }}</td></tr>
+            <tr><td style="padding:4px 8px;">Jumlah kas masuk</td><td class="text-right" style="padding:4px 8px;">Rp {{ number_format($ringkasan['masuk'], 0, ',', '.') }}</td></tr>
+            <tr><td style="padding:4px 8px;">Jumlah kas keluar</td><td class="text-right" style="padding:4px 8px;">(Rp {{ number_format($ringkasan['keluar'], 0, ',', '.') }})</td></tr>
+            <tr style="font-weight:bold;"><td style="padding:4px 8px;">Saldo akhir</td><td class="text-right" style="padding:4px 8px;">Rp {{ number_format($ringkasan['saldo_akhir'], 0, ',', '.') }}</td></tr>
+        </table>
+    @endisset
+
+    @include('pdf.partials.ttd')
+
     <div class="footer">
         Dicetak pada: {{ now()->translatedFormat('d F Y H:i') }}
     </div>

@@ -113,6 +113,34 @@
             @endif
         </div>
 
+        @isset($ringkasan)
+            <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800">
+                    <p class="text-xs text-zinc-500">Saldo awal periode</p>
+                    <p class="text-lg font-bold">Rp {{ number_format($ringkasan['saldo_awal'], 0, ',', '.') }}</p>
+                    <p class="text-xs text-zinc-500">otomatis dari saldo akhir sebelumnya</p>
+                </div>
+                <div class="p-3 rounded-lg bg-green-50 dark:bg-green-900/20">
+                    <p class="text-xs text-zinc-500">Kas masuk</p>
+                    <p class="text-lg font-bold text-green-700 dark:text-green-400">Rp {{ number_format($ringkasan['masuk'], 0, ',', '.') }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-red-50 dark:bg-red-900/20">
+                    <p class="text-xs text-zinc-500">Kas keluar</p>
+                    <p class="text-lg font-bold text-red-700 dark:text-red-400">Rp {{ number_format($ringkasan['keluar'], 0, ',', '.') }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/20">
+                    <p class="text-xs text-zinc-500">Saldo akhir periode</p>
+                    <p class="text-lg font-bold">Rp {{ number_format($ringkasan['saldo_akhir'], 0, ',', '.') }}</p>
+                </div>
+            </div>
+            @if(! $adaSaldoAwalManual && auth()->user()->isAdminDesa())
+                <div class="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+                    Saldo awal kas belum diisi. Isi sekali di menu <a href="{{ route('kas.saldo-awal') }}" class="underline" wire:navigate>Saldo Awal</a>
+                    (saldo kas saat mulai memakai SIPKUD); bulan-bulan berikutnya dihitung otomatis.
+                </div>
+            @endif
+        @endisset
+
         <div class="overflow-x-auto">
             <table class="w-full">
                 <thead>

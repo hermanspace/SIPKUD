@@ -7,6 +7,11 @@
                     <p class="text-sm text-gray-600">
                         Input saldo kas dari sistem manual (Excel) sebelumnya sebagai saldo awal sistem.
                     </p>
+                    <p class="text-sm text-gray-600 mt-1">
+                        Cukup diisi <strong>sekali</strong>, yaitu saldo kas pada tanggal mulai memakai SIPKUD.
+                        Saldo awal bulan-bulan berikutnya dihitung otomatis dari saldo akhir bulan sebelumnya
+                        (tampil di Kas Harian dan Buku Kas).
+                    </p>
                 </div>
 
                 <!-- Alert Info -->

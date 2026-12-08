@@ -6,6 +6,7 @@ use App\Exports\BukuKasExport;
 use App\Models\Desa;
 use App\Models\Kecamatan;
 use App\Models\TransaksiKas;
+use App\Services\SaldoKasService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -135,6 +136,9 @@ class BukuKas extends Component
         $pdf = Pdf::loadView('pdf.buku-kas', [
             'transaksi' => $data['transaksi'],
             'saldoAwal' => $data['saldoAwal'],
+            'ringkasan' => $data['ringkasan'],
+            // Blok tanda tangan memakai nama desa bila laporan untuk satu desa.
+            'desa' => ($ids = $this->desaTercakup()) !== null && count($ids) === 1 ? Desa::find($ids[0]) : null,
             'periode' => $periode,
             'kecamatanNama' => $kecamatanNama,
             'desaNama' => $desaNama,
@@ -147,77 +151,64 @@ class BukuKas extends Component
         }, $fileName);
     }
 
-    protected function getReportData(): array
+    /**
+     * Desa yang tercakup filter: null = semua desa (lingkup kabupaten).
+     *
+     * @return array<int, int>|null
+     */
+    protected function desaTercakup(): ?array
     {
         $user = Auth::user();
 
-        // Query transaksi kas berdasarkan filter
-        $query = TransaksiKas::query()
-            ->with(['pinjaman.anggota', 'angsuranPinjaman.pinjaman.anggota', 'desa.kecamatan']);
-
-        // Filter berdasarkan desa_id atau kecamatan_id
         if ($this->desa_id) {
-            $query->where('desa_id', $this->desa_id);
-        } elseif ($this->kecamatan_id) {
-            $query->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $this->kecamatan_id));
-        } elseif ($user->isAdminKecamatan()) {
-            $query->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $user->kecamatan_id));
-        } elseif ($user->isAdminDesa()) {
-            $query->where('desa_id', $user->desa_id);
+            return [$this->desa_id];
+        }
+        if ($this->kecamatan_id) {
+            return Desa::where('kecamatan_id', $this->kecamatan_id)->pluck('id')->all();
+        }
+        if ($user->isAdminKecamatan()) {
+            return Desa::where('kecamatan_id', $user->kecamatan_id)->pluck('id')->all();
+        }
+        if ($user->desa_id) {
+            return [$user->desa_id];
         }
 
-        // Filter bulan dan tahun
-        if ($this->bulan && $this->tahun) {
-            $query->whereMonth('tanggal_transaksi', $this->bulan)
-                ->whereYear('tanggal_transaksi', $this->tahun);
-        } elseif ($this->tahun) {
-            $query->whereYear('tanggal_transaksi', $this->tahun);
+        return null;
+    }
+
+    /** @return array{0: Carbon, 1: Carbon} */
+    protected function rentangPeriode(): array
+    {
+        $tahun = $this->tahun ?: now()->year;
+
+        if ($this->bulan) {
+            $mulai = Carbon::create($tahun, $this->bulan, 1)->startOfMonth();
+
+            return [$mulai, $mulai->copy()->endOfMonth()];
         }
 
-        // Ambil transaksi dan urutkan berdasarkan tanggal
-        $transaksi = $query->orderBy('tanggal_transaksi')
+        return [Carbon::create($tahun, 1, 1)->startOfYear(), Carbon::create($tahun, 12, 31)->endOfYear()];
+    }
+
+    protected function getReportData(): array
+    {
+        $desaIds = $this->desaTercakup();
+        [$mulai, $akhir] = $this->rentangPeriode();
+
+        // Baris saldo awal manual tidak ditampilkan sebagai mutasi: nilainya
+        // sudah masuk ke SALDO AWAL periode (lihat SaldoKasService).
+        $transaksi = TransaksiKas::query()
+            ->with(['pinjaman.anggota', 'angsuranPinjaman.pinjaman.anggota', 'desa.kecamatan'])
+            ->when($desaIds !== null, fn ($q) => $q->whereIn('desa_id', $desaIds))
+            ->whereIn('jenis_transaksi', ['masuk', 'keluar'])
+            ->whereDate('tanggal_transaksi', '>=', $mulai->toDateString())
+            ->whereDate('tanggal_transaksi', '<=', $akhir->toDateString())
+            ->orderBy('tanggal_transaksi')
             ->orderBy('id')
             ->get();
 
-        // Hitung saldo awal
-        $saldoAwalManualQuery = TransaksiKas::query()->where('jenis_transaksi', 'saldo_awal');
-
-        if ($this->desa_id) {
-            $saldoAwalManualQuery->where('desa_id', $this->desa_id);
-        } elseif ($this->kecamatan_id) {
-            $saldoAwalManualQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $this->kecamatan_id));
-        } elseif ($user->isAdminKecamatan()) {
-            $saldoAwalManualQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $user->kecamatan_id));
-        } elseif ($user->isAdminDesa()) {
-            $saldoAwalManualQuery->where('desa_id', $user->desa_id);
-        }
-
-        $saldoAwalManual = $saldoAwalManualQuery->first();
-
-        // Hitung transaksi sebelum periode
-        $saldoAwalQuery = TransaksiKas::query()->whereIn('jenis_transaksi', ['masuk', 'keluar']);
-
-        if ($this->desa_id) {
-            $saldoAwalQuery->where('desa_id', $this->desa_id);
-        } elseif ($this->kecamatan_id) {
-            $saldoAwalQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $this->kecamatan_id));
-        } elseif ($user->isAdminKecamatan()) {
-            $saldoAwalQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $user->kecamatan_id));
-        } elseif ($user->isAdminDesa()) {
-            $saldoAwalQuery->where('desa_id', $user->desa_id);
-        }
-
-        if ($this->bulan && $this->tahun) {
-            $tanggalAwal = now()->setYear($this->tahun)->setMonth($this->bulan)->startOfMonth();
-            $saldoAwalQuery->where('tanggal_transaksi', '<', $tanggalAwal);
-        } elseif ($this->tahun) {
-            $tanggalAwal = now()->setYear($this->tahun)->startOfYear();
-            $saldoAwalQuery->where('tanggal_transaksi', '<', $tanggalAwal);
-        }
-
-        $saldoTransaksi = $saldoAwalQuery->sum(\DB::raw("CASE WHEN jenis_transaksi = 'masuk' THEN jumlah ELSE -jumlah END"));
-
-        $saldoAwal = ($saldoAwalManual ? $saldoAwalManual->jumlah : 0) + $saldoTransaksi;
+        $ringkasan = app(SaldoKasService::class)->ringkasan($desaIds, $mulai, $akhir);
+        $saldoAwal = $ringkasan['saldo_awal'];
 
         // Hitung saldo berjalan
         $saldoBerjalan = $saldoAwal;
@@ -236,6 +227,7 @@ class BukuKas extends Component
         return [
             'transaksi' => $dataWithSaldo,
             'saldoAwal' => $saldoAwal,
+            'ringkasan' => $ringkasan,
         ];
     }
 
@@ -247,20 +239,13 @@ class BukuKas extends Component
         $transaksi = $reportData['transaksi'];
         $saldoAwal = $reportData['saldoAwal'];
 
-        // Get saldo awal manual
-        $saldoAwalManualQuery = TransaksiKas::query()->where('jenis_transaksi', 'saldo_awal');
-
-        if ($this->desa_id) {
-            $saldoAwalManualQuery->where('desa_id', $this->desa_id);
-        } elseif ($this->kecamatan_id) {
-            $saldoAwalManualQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $this->kecamatan_id));
-        } elseif ($user->isAdminKecamatan()) {
-            $saldoAwalManualQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $user->kecamatan_id));
-        } elseif ($user->isAdminDesa()) {
-            $saldoAwalManualQuery->where('desa_id', $user->desa_id);
-        }
-
-        $saldoAwalManual = $saldoAwalManualQuery->first();
+        // Saldo awal manual (informasi di layar)
+        $desaIds = $this->desaTercakup();
+        $saldoAwalManual = TransaksiKas::query()
+            ->where('jenis_transaksi', 'saldo_awal')
+            ->when($desaIds !== null, fn ($q) => $q->whereIn('desa_id', $desaIds))
+            ->orderBy('tanggal_transaksi')
+            ->first();
 
         // Generate list bulan untuk dropdown
         $bulanList = collect(range(1, 12))->map(function ($m) {

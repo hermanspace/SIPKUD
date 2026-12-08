@@ -5,6 +5,7 @@ namespace App\Livewire\Kas;
 use App\Models\TransaksiKas;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
+use App\Services\SaldoKasService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -100,10 +101,19 @@ class Index extends Component
             ->orderBy('nama_unit')
             ->get();
 
+        // Saldo awal periode dihitung otomatis dari saldo akhir sebelumnya.
+        $mulai = $this->tanggal_dari ? Carbon::parse($this->tanggal_dari) : Carbon::create(1900, 1, 1);
+        $akhir = $this->tanggal_sampai ? Carbon::parse($this->tanggal_sampai) : now();
+        $ringkasan = app(SaldoKasService::class)->ringkasan(
+            [$this->selectedDesaId], $mulai, $akhir, $this->unit_usaha_id ? (int) $this->unit_usaha_id : null
+        );
+
         return view('livewire.kas.index', [
             'transaksi' => $transaksi,
             'units' => $units,
             'desas' => $accessibleDesas,
+            'ringkasan' => $ringkasan,
+            'adaSaldoAwalManual' => TransaksiKas::where('desa_id', $this->selectedDesaId)->where('jenis_transaksi', 'saldo_awal')->exists(),
         ]);
     }
 

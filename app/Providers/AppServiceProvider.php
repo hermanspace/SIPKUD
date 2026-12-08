@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Pengaturan;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -23,6 +24,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Nama bulan/hari pada laporan & PDF (translatedFormat) dalam bahasa
+        // Indonesia, terlepas dari APP_LOCALE untuk pesan sistem.
+        Carbon::setLocale('id');
+
         // Memaksa skema URL ke HTTPS di production untuk mencegah mixed content
         // (di belakang proxy/SSL termination). Tidak dipaksakan di local/testing.
         if ($this->app->environment('production')) {

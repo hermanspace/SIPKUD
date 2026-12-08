@@ -183,6 +183,23 @@ class BukuKasExport
             $row++;
         }
 
+        // Ringkasan periode
+        $masuk = $this->transaksi->where('jenis_transaksi', 'masuk')->sum('jumlah');
+        $keluar = $this->transaksi->where('jenis_transaksi', 'keluar')->sum('jumlah');
+        $row++;
+        foreach ([
+            ['Saldo awal', $this->saldoAwal],
+            ['Jumlah kas masuk', $masuk],
+            ['Jumlah kas keluar', -$keluar],
+            ['Saldo akhir', $this->saldoAwal + $masuk - $keluar],
+        ] as [$label, $nilai]) {
+            $sheet->setCellValue('E'.$row, $label);
+            $sheet->setCellValue('F'.$row, $nilai);
+            $sheet->getStyle('F'.$row)->getNumberFormat()->setFormatCode('#,##0;(#,##0)');
+            $row++;
+        }
+        $sheet->getStyle('E'.($row - 1).':F'.($row - 1))->getFont()->setBold(true);
+
         // Column widths
         $sheet->getColumnDimension('A')->setWidth(5);
         $sheet->getColumnDimension('B')->setWidth(12);
