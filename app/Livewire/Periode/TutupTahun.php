@@ -4,6 +4,7 @@ namespace App\Livewire\Periode;
 
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
+use App\Services\AlokasiShuService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -52,7 +53,7 @@ class TutupTahun extends Component
         }
     }
 
-    public function render(AccountingService $accountingService)
+    public function render(AccountingService $accountingService, AlokasiShuService $alokasiShuService)
     {
         $desaId = Auth::user()->desa_id;
 
@@ -60,11 +61,7 @@ class TutupTahun extends Component
         $labaRugi = $accountingService->getLabaRugiTahunan($desaId, $this->tahun, $this->unitUsahaId);
         $sudahDitutup = $accountingService->isYearClosed($desaId, $this->tahun, $this->unitUsahaId);
 
-        $alokasi = collect(config('accounting.alokasi_shu', []))->map(fn ($a) => [
-            'nama' => $a['nama'],
-            'persen' => $a['persen'],
-            'jumlah' => max(0, $labaRugi['laba_bersih']) * $a['persen'] / 100,
-        ]);
+        $alokasi = $alokasiShuService->hitung($desaId, $this->tahun, (float) $labaRugi['laba_bersih']);
 
         return view('livewire.periode.tutup-tahun', [
             'labaRugi' => $labaRugi,

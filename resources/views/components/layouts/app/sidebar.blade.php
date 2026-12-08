@@ -180,7 +180,11 @@
 
                 <flux:navlist variant="outline">
                     <flux:navlist.group :heading="__('Periode Akuntansi')" class="grid">
-                        <flux:navlist.item icon="calendar" :href="route('periode.index')" :current="request()->routeIs('periode.*')" wire:navigate>{{ __('Manajemen Periode') }}</flux:navlist.item>
+                        <flux:navlist.item icon="calendar" :href="route('periode.index')" :current="request()->routeIs('periode.index') || request()->routeIs('periode.show')" wire:navigate>{{ __('Manajemen Periode') }}</flux:navlist.item>
+                        @can('admin_desa')
+                            <flux:navlist.item icon="chart-pie" :href="route('periode.alokasi-shu')" :current="request()->routeIs('periode.alokasi-shu')" wire:navigate>{{ __('Alokasi SHU') }}</flux:navlist.item>
+                            <flux:navlist.item icon="lock-closed" :href="route('periode.tutup-tahun')" :current="request()->routeIs('periode.tutup-tahun')" wire:navigate>{{ __('Tutup Tahun') }}</flux:navlist.item>
+                        @endcan
                     </flux:navlist.group>
                 </flux:navlist>
 

@@ -72,7 +72,8 @@
                 'items' => [
                     ['Tutup Periode Bulanan', 'Kunci bulan yang sudah final di menu Manajemen Periode - transaksi terkunci tidak bisa diubah/dihapus. Saldo akhir otomatis jadi saldo awal bulan berikutnya.', ['admin_desa', 'admin_kecamatan', 'admin_kabupaten', 'super_admin']],
                     ['Penyisihan Piutang (BARU)', 'Di laporan Kolektibilitas, klik "Buat Jurnal Penyisihan" - sistem menghitung cadangan kerugian piutang berdasar umur tunggakan (PPAP: lancar 0,5%, kurang lancar 10%, diragukan 50%, macet 100%).', ['admin_desa']],
-                    ['Tutup Buku Tahunan (BARU)', 'Menu Periode > Tutup Tahun: seluruh pendapatan & beban ditutup ke SHU Tahun Berjalan (jurnal penutup 31 Des), lalu direklasifikasi ke SHU Tahun Lalu. Ada pratinjau laba & simulasi alokasi SHU sesuai AD/ART sebelum konfirmasi.', ['admin_desa']],
+                    ['Tutup Buku Tahunan (BARU)', 'Menu Periode > Tutup Tahun: seluruh pendapatan & beban ditutup ke SHU Tahun Berjalan (jurnal penutup 31 Des), lalu direklasifikasi ke SHU Tahun Lalu. Ada pratinjau laba & simulasi alokasi SHU sesuai pengaturan desa sebelum konfirmasi.', ['admin_desa']],
+                    ['Alokasi SHU (BARU)', 'Menu Periode Akuntansi > Alokasi SHU: atur komponen dan persentase pembagian SHU per tahun buku sesuai kesepakatan musyawarah desa (total wajib 100%). Tahun yang belum diatur memakai alokasi tahun sebelumnya.', ['admin_desa']],
                 ],
             ],
             'Laporan' => [
@@ -84,7 +85,7 @@
                     ['Kolektibilitas & NPL (BARU)', 'Kualitas portofolio pinjaman per kategori umur tunggakan + rasio NPL. Alat pembinaan utama kecamatan/kabupaten.', ['admin_desa', 'admin_kecamatan', 'admin_kabupaten', 'super_admin', 'executive_view']],
                     ['CALK (BARU)', 'Catatan atas Laporan Keuangan: kebijakan akuntansi, rincian akun material, kualitas piutang - dibangkitkan otomatis.', ['admin_desa', 'admin_kecamatan', 'admin_kabupaten', 'super_admin', 'executive_view']],
                     ['Laporan Tahunan (BARU)', 'Satu PDF berisi 5 komponen wajib PP 11/2021 + kop & tanda tangan resmi - siap untuk Musyawarah Desa.', ['admin_desa', 'admin_kecamatan', 'admin_kabupaten', 'super_admin', 'executive_view']],
-                    ['LPP UED, Buku Kas, Laporan Akhir USP', 'Laporan manajemen program UED-SP. Laporan Akhir USP kini menghitung SHU = laba bersih + tabel alokasi sesuai AD/ART.', ['admin_desa', 'admin_kecamatan', 'admin_kabupaten', 'super_admin', 'executive_view']],
+                    ['LPP UED, Buku Kas, Laporan Akhir USP', 'Laporan manajemen program UED-SP. Laporan Akhir USP kini menghitung SHU = laba bersih + tabel alokasi sesuai pengaturan Alokasi SHU desa.', ['admin_desa', 'admin_kecamatan', 'admin_kabupaten', 'super_admin', 'executive_view']],
                 ],
             ],
             'Administrasi Sistem' => [
@@ -107,7 +108,7 @@
             ['Kolektibilitas', 'Kualitas pinjaman berdasar tunggakan: lancar, kurang lancar (1-3 bln), diragukan (4-6 bln), macet (>=7 bln).'],
             ['NPL', 'Non-Performing Loan - porsi pinjaman bermasalah. Sehat bila di bawah 5%.'],
             ['PPAP / Penyisihan', 'Cadangan kerugian piutang yang dibentuk sesuai kolektibilitas.'],
-            ['SHU', 'Sisa Hasil Usaha = laba bersih (pendapatan - beban), dialokasikan sesuai AD/ART.'],
+            ['SHU', 'Sisa Hasil Usaha = laba bersih (pendapatan - beban), dialokasikan sesuai kesepakatan musyawarah desa (menu Alokasi SHU).'],
             ['Tutup Buku', 'Penguncian periode (bulanan) dan penutupan pendapatan/beban ke SHU (tahunan).'],
             ['CALK', 'Catatan atas Laporan Keuangan - pengungkapan kebijakan & rincian angka laporan.'],
         ];

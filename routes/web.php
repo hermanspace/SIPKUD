@@ -163,6 +163,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('kas/{id}/edit', App\Livewire\Kas\Edit::class)->name('kas.edit');
         Route::get('kas/saldo-awal', SaldoAwal::class)->name('kas.saldo-awal');
         Route::get('periode/tutup-tahun', TutupTahun::class)->name('periode.tutup-tahun');
+        Route::get('periode/alokasi-shu', App\Livewire\Periode\AlokasiShu::class)->name('periode.alokasi-shu');
 
         // Buku Memorial CRUD
         Route::get('memorial/create', App\Livewire\Memorial\Create::class)->name('memorial.create');

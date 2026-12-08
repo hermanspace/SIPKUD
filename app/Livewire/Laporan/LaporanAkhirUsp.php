@@ -7,6 +7,7 @@ use App\Models\AngsuranPinjaman;
 use App\Models\Desa;
 use App\Models\Kecamatan;
 use App\Models\Pinjaman;
+use App\Services\AlokasiShuService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -219,12 +220,12 @@ class LaporanAkhirUsp extends Component
 
         $totalShu = $totalPendapatan - $totalBeban;
 
-        // Simulasi alokasi SHU sesuai konfigurasi AD/ART (config/accounting.php)
-        $alokasiShu = collect(config('accounting.alokasi_shu', []))->map(fn ($a) => [
-            'nama' => $a['nama'],
-            'persen' => $a['persen'],
-            'jumlah' => max(0, $totalShu) * $a['persen'] / 100,
-        ])->all();
+        // Simulasi alokasi SHU memakai persentase milik desa (diatur per
+        // tahun buku). Gabungan beberapa desa tidak punya satu alokasi
+        // yang berlaku, jadi simulasi hanya tampil untuk satu desa.
+        $alokasiShu = $desaIds !== null && count($desaIds) === 1
+            ? app(AlokasiShuService::class)->hitung((int) $desaIds[0], (int) ($this->tahun ?: now()->year), (float) $totalShu)
+            : [];
 
         // Hitung sisa pinjaman
         $pinjamanAktif = $pinjamanQuery->where('status_pinjaman', 'aktif')->get();

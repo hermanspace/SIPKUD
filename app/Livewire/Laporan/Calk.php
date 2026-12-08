@@ -6,6 +6,7 @@ use App\Models\Desa;
 use App\Models\Pinjaman;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
+use App\Services\AlokasiShuService;
 use App\Services\KolektibilitasService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
@@ -59,7 +60,7 @@ class Calk extends Component
             'kolektibilitas' => $kolektibilitas->ringkasan($desaId),
             'jumlahPinjamanAktif' => Pinjaman::withoutGlobalScopes()
                 ->where('desa_id', $desaId)->where('status_pinjaman', 'aktif')->count(),
-            'alokasiShu' => config('accounting.alokasi_shu', []),
+            'alokasiShu' => app(AlokasiShuService::class)->untuk($desaId, $this->tahun)['items'],
             'tahunDitutup' => $accounting->isYearClosed($desaId, $this->tahun),
         ];
     }

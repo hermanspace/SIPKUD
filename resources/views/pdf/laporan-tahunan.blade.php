@@ -108,7 +108,7 @@
     Piutang disajikan sebesar sisa pokok dikurangi cadangan kerugian piutang; penyisihan berdasar kolektibilitas
     (lancar {{ config('accounting.penyisihan.lancar') }}%, kurang lancar {{ config('accounting.penyisihan.kurang_lancar') }}%,
     diragukan {{ config('accounting.penyisihan.diragukan') }}%, macet {{ config('accounting.penyisihan.macet') }}%).
-    SHU = laba bersih; alokasi sesuai AD/ART: {{ collect($alokasiShu)->map(fn ($a) => $a['nama'].' '.$a['persen'].'%')->implode(', ') }}.</p>
+    SHU = laba bersih; alokasi sesuai kesepakatan musyawarah desa: {{ collect($alokasiShu)->map(fn ($a) => $a['nama'].' '.$a['persen'].'%')->implode(', ') }}.</p>
 
     <p><strong>c. Kualitas Piutang.</strong> Total sisa pokok pinjaman aktif
     Rp {{ number_format($kolektibilitas['total_sisa'], 2, ',', '.') }}; NPL {{ number_format($kolektibilitas['npl_persen'], 2, ',', '.') }}%.</p>

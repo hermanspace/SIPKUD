@@ -20,7 +20,7 @@
             <li>Pendapatan jasa pinjaman dan denda <strong>diakui pada saat kas diterima (basis kas)</strong>; beban diakui pada saat dibayarkan. Hal ini merupakan penyederhanaan dari basis akrual SAK EMKM dan diungkapkan sebagai kebijakan entitas.</li>
             <li>Piutang pinjaman anggota disajikan sebesar sisa pokok pinjaman, dikurangi cadangan kerugian piutang.</li>
             <li>Penyisihan kerugian piutang dibentuk berdasarkan kolektibilitas pinjaman (lancar {{ config('accounting.penyisihan.lancar') }}%, kurang lancar {{ config('accounting.penyisihan.kurang_lancar') }}%, diragukan {{ config('accounting.penyisihan.diragukan') }}%, macet {{ config('accounting.penyisihan.macet') }}%) mengikuti konvensi penilaian kesehatan KSP/USP.</li>
-            <li>Sisa Hasil Usaha (SHU) adalah laba bersih tahun berjalan; alokasi SHU mengikuti AD/ART:
+            <li>Sisa Hasil Usaha (SHU) adalah laba bersih tahun berjalan; alokasi SHU sesuai kesepakatan musyawarah desa:
                 {{ collect($alokasiShu)->map(fn ($a) => $a['nama'].' '.$a['persen'].'%')->implode(', ') }}.</li>
         </ul>
     </section>

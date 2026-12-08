@@ -4,6 +4,7 @@ namespace App\Livewire\Laporan;
 
 use App\Models\Desa;
 use App\Services\AccountingService;
+use App\Services\AlokasiShuService;
 use App\Services\KolektibilitasService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
@@ -58,7 +59,7 @@ class LaporanTahunan extends Component
             'neracaSaldo' => collect($accounting->getNeracaSaldoFromLedger($desaId, $periodeDes))
                 ->filter(fn ($r) => abs($r['saldo_akhir_debit']) > 0.001 || abs($r['saldo_akhir_kredit']) > 0.001),
             'kolektibilitas' => $kolektibilitas->ringkasan($desaId),
-            'alokasiShu' => config('accounting.alokasi_shu', []),
+            'alokasiShu' => app(AlokasiShuService::class)->untuk($desaId, $this->tahun)['items'],
             'tahunDitutup' => $accounting->isYearClosed($desaId, $this->tahun),
         ];
     }

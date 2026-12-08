@@ -27,7 +27,7 @@
         <li>Pendapatan jasa &amp; denda diakui saat kas diterima (basis kas) - penyederhanaan dari basis akrual SAK EMKM.</li>
         <li>Piutang pinjaman disajikan sebesar sisa pokok dikurangi cadangan kerugian piutang.</li>
         <li>Penyisihan kerugian piutang berdasar kolektibilitas: lancar {{ config('accounting.penyisihan.lancar') }}%, kurang lancar {{ config('accounting.penyisihan.kurang_lancar') }}%, diragukan {{ config('accounting.penyisihan.diragukan') }}%, macet {{ config('accounting.penyisihan.macet') }}%.</li>
-        <li>SHU = laba bersih tahun berjalan; alokasi sesuai AD/ART: {{ collect($alokasiShu)->map(fn ($a) => $a['nama'].' '.$a['persen'].'%')->implode(', ') }}.</li>
+        <li>SHU = laba bersih tahun berjalan; alokasi sesuai kesepakatan musyawarah desa: {{ collect($alokasiShu)->map(fn ($a) => $a['nama'].' '.$a['persen'].'%')->implode(', ') }}.</li>
     </ul>
 
     <h3>3. Rincian Saldo Akun Material (per Desember {{ $tahun }})</h3>

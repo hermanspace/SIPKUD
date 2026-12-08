@@ -235,9 +235,13 @@
                                 </div>
                             </div>
 
-                            @if($totalShu > 0)
+                            @if($totalShu > 0 && empty($alokasiShu))
                                 <div class="border-t border-indigo-200 pt-3">
-                                    <p class="text-sm font-medium text-gray-700 mb-2">Simulasi Alokasi SHU (sesuai AD/ART):</p>
+                                    <p class="text-xs text-gray-600">Simulasi alokasi SHU tampil bila satu desa dipilih, karena persentase pembagian SHU berbeda di setiap desa.</p>
+                                </div>
+                            @elseif($totalShu > 0)
+                                <div class="border-t border-indigo-200 pt-3">
+                                    <p class="text-sm font-medium text-gray-700 mb-2">Simulasi Alokasi SHU (sesuai pengaturan desa):</p>
                                     @foreach($alokasiShu as $item)
                                         <div class="flex justify-between text-sm py-0.5">
                                             <span class="text-gray-600">{{ $item['nama'] }} ({{ $item['persen'] }}%)</span>
@@ -251,7 +255,7 @@
                         <div class="mt-4 p-3 bg-white rounded border border-indigo-200">
                             <p class="text-xs text-gray-600">
                                 <strong>Catatan:</strong> SHU = total pendapatan dikurangi total beban periode ini (laba bersih).
-                                Persentase alokasi mengikuti konfigurasi AD/ART; pembagian aktual ditetapkan Musyawarah Desa.
+                                Persentase alokasi mengikuti pengaturan Alokasi SHU desa (hasil musyawarah desa).
                             </p>
                         </div>
                     </div>
