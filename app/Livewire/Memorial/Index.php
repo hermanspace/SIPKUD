@@ -4,8 +4,10 @@ namespace App\Livewire\Memorial;
 
 use App\Models\Jurnal;
 use App\Models\UnitUsaha;
+use App\Services\AccountingService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -63,13 +65,15 @@ class Index extends Component
         $query = Jurnal::query()
             ->with(['unitUsaha', 'details.akun', 'creator'])
             ->where('desa_id', $this->selectedDesaId)
-            ->where('jenis_jurnal', 'umum');
+            // Buku Memorial = jurnal non-kas: memorial (termasuk saldo awal
+            // hasil impor), penyesuaian, dan penutup tahun.
+            ->whereIn('jenis_jurnal', ['memorial', 'penyesuaian', 'penutup']);
 
         // Filter search
         if ($this->search) {
             $query->where(function ($q) {
                 $q->whereLike('nomor_jurnal', '%'.$this->search.'%')
-                    ->orWhereLike('uraian', '%'.$this->search.'%');
+                    ->orWhereLike('keterangan', '%'.$this->search.'%');
             });
         }
 
@@ -83,7 +87,7 @@ class Index extends Component
             $query->where('status', $this->statusFilter);
         }
 
-        $jurnal = $query->orderBy('tanggal_jurnal', 'desc')
+        $jurnal = $query->orderBy('tanggal_transaksi', 'desc')
             ->orderBy('id', 'desc')
             ->paginate(20);
 
@@ -130,7 +134,7 @@ class Index extends Component
         $this->dispatch('success', message: 'Jurnal memorial berhasil dihapus.');
     }
 
-    public function void($id): void
+    public function void($id, AccountingService $accountingService): void
     {
         $user = Auth::user();
 
@@ -157,7 +161,20 @@ class Index extends Component
             return;
         }
 
-        $jurnal->update(['status' => 'void']);
+        if ($jurnal->jenis_jurnal === 'penutup') {
+            $this->dispatch('error', message: 'Jurnal penutup tahun tidak dapat di-void dari Buku Memorial.');
+
+            return;
+        }
+
+        try {
+            $accountingService->voidJurnal($jurnal);
+        } catch (ValidationException $e) {
+            $this->dispatch('error', message: collect($e->errors())->flatten()->first());
+
+            return;
+        }
+
         $this->dispatch('success', message: 'Jurnal memorial berhasil di-void.');
     }
 }

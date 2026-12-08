@@ -212,10 +212,20 @@ class AccountingService
             ]);
         }
 
-        $jurnal->update([
-            'status' => 'void',
-            'updated_by' => Auth::id(),
-        ]);
+        $sebelumnyaPosted = $jurnal->status === 'posted';
+
+        DB::transaction(function () use ($jurnal, $periode, $sebelumnyaPosted) {
+            $jurnal->update([
+                'status' => 'void',
+                'updated_by' => Auth::id(),
+            ]);
+
+            // Jurnal posted sudah masuk ledger: hitung ulang periode itu agar
+            // mutasinya keluar dari neraca saldo.
+            if ($sebelumnyaPosted) {
+                $this->recalculateBalance($jurnal->desa_id, $periode, $jurnal->unit_usaha_id);
+            }
+        });
 
         return $jurnal;
     }

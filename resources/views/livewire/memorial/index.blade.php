@@ -118,7 +118,7 @@
                         <tr class="border-b border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-900">
                             <td class="px-4 py-3 text-sm">{{ $jurnal->firstItem() + $loop->index }}</td>
                             <td class="px-4 py-3 text-sm">
-                                {{ \Carbon\Carbon::parse($item->tanggal_jurnal)->format('d/m/Y') }}
+                                {{ \Carbon\Carbon::parse($item->tanggal_transaksi)->format('d/m/Y') }}
                             </td>
                             <td class="px-4 py-3 text-sm">
                                 <div class="font-mono">{{ $item->nomor_jurnal }}</div>
@@ -127,7 +127,10 @@
                                 {{ $item->unitUsaha?->nama_unit ?? '-' }}
                             </td>
                             <td class="px-4 py-3 text-sm">
-                                <div class="max-w-xs truncate">{{ $item->uraian }}</div>
+                                <div class="max-w-xs truncate">{{ $item->keterangan }}</div>
+                                @if($item->jenis_jurnal !== 'memorial')
+                                    <div class="text-xs text-zinc-500">{{ $item->jenis_jurnal === 'penutup' ? 'Jurnal penutup tahun' : 'Jurnal penyesuaian' }}</div>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-sm">
                                 @if($item->status === 'draft')
@@ -139,7 +142,7 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-right font-mono text-sm">
-                                Rp {{ number_format($item->details->sum('jumlah'), 0, ',', '.') }}
+                                Rp {{ number_format($item->total_debit, 0, ',', '.') }}
                             </td>
                             <td class="px-4 py-3 text-right">
                                 @if(auth()->user()->isAdminDesa())
@@ -154,7 +157,7 @@
                                                 <flux:icon.pencil class="size-4" />
                                             </flux:button>
                                         @endif
-                                        @if($item->status === 'posted')
+                                        @if($item->status === 'posted' && $item->jenis_jurnal !== 'penutup')
                                             <flux:button 
                                                 wire:click="void({{ $item->id }})"
                                                 wire:confirm="Apakah Anda yakin ingin membatalkan (void) jurnal ini?"
