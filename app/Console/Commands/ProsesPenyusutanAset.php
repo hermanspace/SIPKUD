@@ -20,7 +20,7 @@ class ProsesPenyusutanAset extends Command
     {
         $periode = $this->option('periode') ?: now()->format('Y-m');
 
-        $desaIds = AsetTetap::withoutGlobalScopes()
+        $desaIds = AsetTetap::withoutGlobalScope('desa')
             ->where('status', 'aktif')
             ->distinct()
             ->pluck('desa_id');

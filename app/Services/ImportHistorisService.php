@@ -363,7 +363,7 @@ class ImportHistorisService
         foreach ($identitas as $k => $id) {
             $perNama[mb_strtolower(trim($id['nama']))][] = $k;
         }
-        $anggotaLama = Anggota::withoutGlobalScopes()
+        $anggotaLama = Anggota::withoutGlobalScope('desa')
             ->where('desa_id', $desaId)
             ->get(['id', 'nama', 'jenis_kelamin']);
         foreach ($anggotaLama as $a) {
@@ -534,7 +534,7 @@ class ImportHistorisService
         // jenis kelamin. Cocokkan keduanya (anggota lama tanpa JK tetap
         // boleh cocok) agar dua orang senama beda JK tidak tergabung.
         // Pinjaman yang ditandai "orang berbeda" selalu jadi anggota baru.
-        $anggota = $terpisah ? null : Anggota::withoutGlobalScopes()
+        $anggota = $terpisah ? null : Anggota::withoutGlobalScope('desa')
             ->where('desa_id', $desaId)
             ->whereRaw('LOWER(nama) = ?', [mb_strtolower($row['nama'])])
             ->when($row['jenis_kelamin'], fn ($q, $jk) => $q->where(

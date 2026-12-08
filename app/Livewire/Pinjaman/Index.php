@@ -94,7 +94,7 @@ class Index extends Component
             return;
         }
 
-        $adaCatatanPembukuan = Jurnal::withoutGlobalScopes()->where('pinjaman_id', $pinjaman->id)->exists()
+        $adaCatatanPembukuan = Jurnal::withoutGlobalScope('desa')->where('pinjaman_id', $pinjaman->id)->exists()
             || TransaksiKas::withoutGlobalScopes()->where('pinjaman_id', $pinjaman->id)->exists();
         if ($adaCatatanPembukuan) {
             $this->dispatch('error', message: 'Pinjaman ini sudah memiliki catatan pembukuan tertaut dan tidak dapat dihapus.');

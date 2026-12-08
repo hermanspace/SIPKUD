@@ -70,13 +70,18 @@
                 </flux:select>
             </div>
             @if(auth()->user()->isAdminDesa())
-                <flux:button 
-                    wire:navigate 
-                    href="{{ route('anggota.create') }}" 
-                    variant="primary"
-                >
-                    Tambah Anggota
-                </flux:button>
+                <div class="flex flex-wrap gap-2">
+                    <flux:button wire:navigate href="{{ route('anggota.perbaikan-nik') }}" icon="identification">
+                        Perbaikan NIK
+                    </flux:button>
+                    <flux:button 
+                        wire:navigate 
+                        href="{{ route('anggota.create') }}" 
+                        variant="primary"
+                    >
+                        Tambah Anggota
+                    </flux:button>
+                </div>
             @endif
         </div>
 

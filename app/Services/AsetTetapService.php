@@ -27,7 +27,7 @@ class AsetTetapService
         $periode ??= now()->format('Y-m');
         $tanggal = min(now(), Carbon::createFromFormat('Y-m', $periode)->endOfMonth())->toDateString();
 
-        $asets = AsetTetap::withoutGlobalScopes()
+        $asets = AsetTetap::withoutGlobalScope('desa')
             ->where('desa_id', $desaId)
             ->where('status', 'aktif')
             ->get();

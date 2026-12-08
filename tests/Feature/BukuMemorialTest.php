@@ -88,3 +88,30 @@ it('jurnal penutup tidak dapat di-void dari Buku Memorial', function () {
 
     expect($jurnal->fresh()->status)->toBe('posted');
 });
+
+it('draft memorial yang sudah dihapus tidak menghalangi tutup tahun', function () {
+    $tahun = (int) now()->subYear()->format('Y');
+    Akun::factory()->tipe('ekuitas')->create(['nama_akun' => 'SHU Tahun Berjalan']);
+    Akun::factory()->tipe('ekuitas')->create(['nama_akun' => 'SHU Tahun Lalu']);
+    $draft = app(AccountingService::class)->createJurnal([
+        'desa_id' => $this->desa->id,
+        'unit_usaha_id' => $this->unit->id,
+        'tanggal_transaksi' => "{$tahun}-06-01",
+        'jenis_jurnal' => 'memorial',
+        'keterangan' => 'Draft dibatalkan',
+        'status' => 'draft',
+        'details' => [
+            ['akun_id' => $this->piutang->id, 'posisi' => 'debit', 'jumlah' => 1000],
+            ['akun_id' => $this->modal->id, 'posisi' => 'kredit', 'jumlah' => 1000],
+        ],
+    ]);
+
+    Livewire::test(Index::class)->call('delete', $draft->id)->assertDispatched('success');
+
+    // Tanpa pendapatan/beban, tutup tahun tetap ditolak - tapi bukan karena draft.
+    try {
+        app(AccountingService::class)->closeYear($this->desa->id, $tahun);
+    } catch (Illuminate\Validation\ValidationException $e) {
+        expect(collect($e->errors())->flatten()->implode(' '))->not->toContain('draft');
+    }
+});

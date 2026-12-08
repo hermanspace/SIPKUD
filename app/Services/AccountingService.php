@@ -1078,7 +1078,7 @@ class AccountingService
      */
     public function isYearClosed(int $desaId, int $tahun, ?int $unitUsahaId = null): bool
     {
-        return Jurnal::withoutGlobalScopes()
+        return Jurnal::withoutGlobalScope('desa')
             ->where('desa_id', $desaId)
             ->where('jenis_jurnal', 'penutup')
             ->where('status', 'posted')
@@ -1105,7 +1105,7 @@ class AccountingService
             ]);
         }
 
-        $hasDraft = Jurnal::withoutGlobalScopes()
+        $hasDraft = Jurnal::withoutGlobalScope('desa')
             ->where('desa_id', $desaId)
             ->where('status', 'draft')
             ->whereYear('tanggal_transaksi', $tahun)

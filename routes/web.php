@@ -146,6 +146,7 @@ Route::middleware(['auth'])->group(function () {
         // Anggota CRUD
         Route::get('anggota/create', App\Livewire\MasterData\Anggota\Create::class)->name('anggota.create');
         Route::get('anggota/{anggota}/edit', App\Livewire\MasterData\Anggota\Edit::class)->name('anggota.edit');
+        Route::get('anggota/perbaikan-nik', App\Livewire\MasterData\Anggota\PerbaikanNik::class)->name('anggota.perbaikan-nik');
 
         // Unit Usaha CRUD
         Route::get('unit-usaha/create', App\Livewire\MasterData\UnitUsaha\Create::class)->name('unit-usaha.create');
