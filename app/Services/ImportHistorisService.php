@@ -6,6 +6,7 @@ use App\Models\Anggota;
 use App\Models\AngsuranPinjaman;
 use App\Models\Pinjaman;
 use App\Models\SektorUsaha;
+use App\Support\NamaOrang;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -225,8 +226,12 @@ class ImportHistorisService
         int $akunPiutangId,
         int $akunModalId,
         ?int $userId = null,
+        array $keputusan = [],
     ): array {
-        return DB::transaction(function () use ($desaId, $parsed, $unitUsahaId, $akunPiutangId, $akunModalId, $userId) {
+        $alias = $keputusan['alias'] ?? [];
+        $pisah = $keputusan['pisah'] ?? [];
+
+        return DB::transaction(function () use ($desaId, $parsed, $unitUsahaId, $akunPiutangId, $akunModalId, $userId, $alias, $pisah) {
             $hasil = [
                 'anggota_baru' => 0,
                 'anggota_terhubung' => 0,
@@ -251,7 +256,17 @@ class ImportHistorisService
                     continue;
                 }
 
-                $anggota = $this->anggotaUntuk($desaId, $row, $userId, $cacheAnggota, $hasil);
+                // Keputusan verifikasi nama: "orang berbeda" -> setiap
+                // pinjaman jadi anggota sendiri; "orang yang sama" -> pakai
+                // nama tujuan agar tergabung ke satu anggota.
+                $kunci = $this->kunciNama($row['nama'], $row['jenis_kelamin']);
+                $terpisah = isset($pisah[$kunci]);
+                if (! $terpisah && isset($alias[$kunci])) {
+                    $row['nama'] = $alias[$kunci]['nama'];
+                    $row['jenis_kelamin'] ??= $alias[$kunci]['jenis_kelamin'] ?? null;
+                }
+
+                $anggota = $this->anggotaUntuk($desaId, $row, $userId, $cacheAnggota, $hasil, $terpisah);
                 $sektorId = $this->sektorUntuk($desaId, $row['sektor'], $cacheSektor);
 
                 $pinjaman = Pinjaman::create([
@@ -309,19 +324,217 @@ class ImportHistorisService
         });
     }
 
+    /**
+     * Kelompok nama yang perlu diverifikasi operator sebelum impor.
+     *
+     * - "mirip": beberapa penulisan nama yang mirip (mis. MHD/MUHAMMAD,
+     *   salah ketik 1-2 huruf) dengan jenis kelamin yang tidak bertentangan,
+     *   termasuk anggota yang sudah ada di sistem. Operator memilih apakah
+     *   mereka orang yang sama (digabung) dan nama mana yang dipakai.
+     * - "senama": satu nama dengan beberapa pinjaman yang masa pinjamnya
+     *   tumpang tindih - bisa jadi dua orang berbeda bernama sama.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function kandidatGanda(int $desaId, array $rows): array
+    {
+        $identitas = [];
+        foreach ($rows as $row) {
+            $k = $this->kunciNama($row['nama'], $row['jenis_kelamin']);
+            $identitas[$k] ??= [
+                'kunci_nama' => $k,
+                'nama' => $row['nama'],
+                'jenis_kelamin' => $row['jenis_kelamin'],
+                'di_sistem' => false,
+                'pinjaman' => [],
+            ];
+            $identitas[$k]['pinjaman'][] = [
+                'no_sppk' => $row['no_sppk'],
+                'tanggal' => $row['tanggal_pinjaman'],
+                'tenor' => $row['tenor'],
+                'pokok' => $row['pokok'],
+                'lunas' => $row['lunas'],
+            ];
+        }
+
+        // Anggota yang sudah ada di sistem. Yang namanya persis sama akan
+        // otomatis tersambung saat impor, cukup ditandai "sudah di sistem".
+        $perNama = [];
+        foreach ($identitas as $k => $id) {
+            $perNama[mb_strtolower(trim($id['nama']))][] = $k;
+        }
+        $anggotaLama = Anggota::withoutGlobalScopes()
+            ->where('desa_id', $desaId)
+            ->get(['id', 'nama', 'jenis_kelamin']);
+        foreach ($anggotaLama as $a) {
+            $namaKecil = mb_strtolower(trim($a->nama));
+            $tersambung = false;
+            foreach ($perNama[$namaKecil] ?? [] as $k) {
+                $jk = $identitas[$k]['jenis_kelamin'];
+                if ($a->jenis_kelamin === null || $jk === null || $a->jenis_kelamin === $jk) {
+                    $identitas[$k]['di_sistem'] = true;
+                    $tersambung = true;
+                }
+            }
+            if (! $tersambung) {
+                $k = 'db:'.$a->id;
+                $identitas[$k] = [
+                    'kunci_nama' => $this->kunciNama($a->nama, $a->jenis_kelamin),
+                    'nama' => $a->nama,
+                    'jenis_kelamin' => $a->jenis_kelamin,
+                    'di_sistem' => true,
+                    'hanya_sistem' => true,
+                    'pinjaman' => [],
+                ];
+            }
+        }
+
+        // Kelompokkan nama mirip (union-find).
+        $kunci = array_keys($identitas);
+        $normal = array_map(fn ($k) => NamaOrang::normal($identitas[$k]['nama']), $kunci);
+        $induk = range(0, count($kunci) - 1);
+        $akar = function (int $i) use (&$induk): int {
+            while ($induk[$i] !== $i) {
+                $i = $induk[$i] = $induk[$induk[$i]];
+            }
+
+            return $i;
+        };
+        for ($i = 0, $n = count($kunci); $i < $n; $i++) {
+            for ($j = $i + 1; $j < $n; $j++) {
+                $jkA = $identitas[$kunci[$i]]['jenis_kelamin'];
+                $jkB = $identitas[$kunci[$j]]['jenis_kelamin'];
+                if ($jkA !== null && $jkB !== null && $jkA !== $jkB) {
+                    continue;
+                }
+                if (NamaOrang::mirip($normal[$i], $normal[$j])) {
+                    $induk[$akar($j)] = $akar($i);
+                }
+            }
+        }
+
+        $kelompok = [];
+        foreach ($kunci as $i => $k) {
+            $kelompok[$akar($i)][] = $k;
+        }
+
+        $hasil = [];
+        foreach ($kelompok as $anggotaKelompok) {
+            $dariFile = array_filter($anggotaKelompok, fn ($k) => empty($identitas[$k]['hanya_sistem']));
+            if (count($anggotaKelompok) < 2 || $dariFile === []) {
+                continue;
+            }
+            sort($anggotaKelompok);
+
+            $anggota = array_map(fn ($k) => [
+                'kunci' => $k,
+                'nama' => $identitas[$k]['nama'],
+                'jenis_kelamin' => $identitas[$k]['jenis_kelamin'],
+                'jumlah_pinjaman' => count($identitas[$k]['pinjaman']),
+                'di_sistem' => $identitas[$k]['di_sistem'],
+            ], $anggotaKelompok);
+
+            // Saran nama: yang sudah di sistem, lalu yang paling sering, lalu terpanjang.
+            $saran = collect($anggota)->sortBy([
+                fn ($a, $b) => $b['di_sistem'] <=> $a['di_sistem'],
+                fn ($a, $b) => $b['jumlah_pinjaman'] <=> $a['jumlah_pinjaman'],
+                fn ($a, $b) => mb_strlen($b['nama']) <=> mb_strlen($a['nama']),
+            ])->first();
+
+            $hasil[] = [
+                'kunci' => 'm-'.substr(sha1(implode('#', $anggotaKelompok)), 0, 16),
+                'jenis' => 'mirip',
+                'anggota' => $anggota,
+                'saran' => $saran['kunci'],
+                // Selisih jumlah orang bila digabung (hanya yang dari file).
+                'selisih' => -(count($dariFile) - 1),
+            ];
+        }
+
+        foreach ($identitas as $k => $id) {
+            if (count($id['pinjaman']) < 2) {
+                continue;
+            }
+            $pinjaman = collect($id['pinjaman'])->sortBy('tanggal')->values()->all();
+            $tumpang = false;
+            for ($i = 1; $i < count($pinjaman); $i++) {
+                $selesaiSebelumnya = Carbon::parse($pinjaman[$i - 1]['tanggal'])->addMonths($pinjaman[$i - 1]['tenor']);
+                if (Carbon::parse($pinjaman[$i]['tanggal'])->lt($selesaiSebelumnya)) {
+                    $tumpang = true;
+                    break;
+                }
+            }
+            if (! $tumpang) {
+                continue;
+            }
+
+            $hasil[] = [
+                'kunci' => 's-'.substr(sha1($k), 0, 16),
+                'jenis' => 'senama',
+                'anggota' => [[
+                    'kunci' => $k,
+                    'nama' => $id['nama'],
+                    'jenis_kelamin' => $id['jenis_kelamin'],
+                    'jumlah_pinjaman' => count($pinjaman),
+                    'di_sistem' => $id['di_sistem'],
+                ]],
+                'pinjaman' => $pinjaman,
+                'selisih' => count($pinjaman) - 1,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Ubah pilihan operator menjadi keputusan untuk import().
+     *
+     * @param  array<int, array<string, mixed>>  $kelompok  hasil kandidatGanda()
+     * @param  array<string, bool>  $gabung  kunci kelompok "mirip" => digabung?
+     * @param  array<string, string>  $namaTujuan  kunci kelompok => kunci anggota yang namanya dipakai
+     * @param  array<string, bool>  $pisah  kunci kelompok "senama" => dipisah?
+     * @return array{alias: array<string, array{nama: string, jenis_kelamin: ?string}>, pisah: array<string, bool>}
+     */
+    public function keputusan(array $kelompok, array $gabung, array $namaTujuan, array $pisah): array
+    {
+        $hasil = ['alias' => [], 'pisah' => []];
+
+        foreach ($kelompok as $g) {
+            if ($g['jenis'] === 'mirip' && ! empty($gabung[$g['kunci']])) {
+                $tujuan = collect($g['anggota'])->firstWhere('kunci', $namaTujuan[$g['kunci']] ?? $g['saran'])
+                    ?? collect($g['anggota'])->firstWhere('kunci', $g['saran']);
+                foreach ($g['anggota'] as $a) {
+                    if ($a['kunci'] !== $tujuan['kunci'] && ! str_starts_with($a['kunci'], 'db:')) {
+                        $hasil['alias'][$a['kunci']] = [
+                            'nama' => $tujuan['nama'],
+                            'jenis_kelamin' => $tujuan['jenis_kelamin'],
+                        ];
+                    }
+                }
+            }
+
+            if ($g['jenis'] === 'senama' && ! empty($pisah[$g['kunci']])) {
+                $hasil['pisah'][$g['anggota'][0]['kunci']] = true;
+            }
+        }
+
+        return $hasil;
+    }
+
     // ------------------------------------------------------------- internal
 
-    private function anggotaUntuk(int $desaId, array $row, ?int $userId, array &$cache, array &$hasil): Anggota
+    private function anggotaUntuk(int $desaId, array $row, ?int $userId, array &$cache, array &$hasil, bool $terpisah = false): Anggota
     {
-        $kunci = mb_strtolower($row['nama']).'|'.($row['jenis_kelamin'] ?? '');
-        if (isset($cache[$kunci])) {
+        $kunci = $this->kunciNama($row['nama'], $row['jenis_kelamin']);
+        if (! $terpisah && isset($cache[$kunci])) {
             return $cache[$kunci];
         }
 
         // Excel lama tidak punya NIK: pengenal yang tersedia hanya nama dan
         // jenis kelamin. Cocokkan keduanya (anggota lama tanpa JK tetap
         // boleh cocok) agar dua orang senama beda JK tidak tergabung.
-        $anggota = Anggota::withoutGlobalScopes()
+        // Pinjaman yang ditandai "orang berbeda" selalu jadi anggota baru.
+        $anggota = $terpisah ? null : Anggota::withoutGlobalScopes()
             ->where('desa_id', $desaId)
             ->whereRaw('LOWER(nama) = ?', [mb_strtolower($row['nama'])])
             ->when($row['jenis_kelamin'], fn ($q, $jk) => $q->where(
@@ -346,7 +559,16 @@ class ImportHistorisService
             $hasil['anggota_baru']++;
         }
 
+        if ($terpisah) {
+            return $anggota;
+        }
+
         return $cache[$kunci] = $anggota;
+    }
+
+    private function kunciNama(string $nama, ?string $jk): string
+    {
+        return mb_strtolower(trim($nama)).'|'.($jk ?? '');
     }
 
     private function sektorUntuk(int $desaId, ?string $nama, array &$cache): ?int

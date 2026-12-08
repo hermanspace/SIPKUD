@@ -43,6 +43,18 @@ class Index extends Component
 
     public array $hasil = [];
 
+    /** Kelompok nama mirip/senama yang perlu diverifikasi (lihat kandidatGanda). */
+    public array $kelompokGanda = [];
+
+    /** @var array<string, bool> kunci kelompok "mirip" => orang yang sama */
+    public array $gabung = [];
+
+    /** @var array<string, string> kunci kelompok => kunci anggota yang namanya dipakai */
+    public array $namaTujuan = [];
+
+    /** @var array<string, bool> kunci kelompok "senama" => orang berbeda */
+    public array $pisah = [];
+
     public string $pesanError = '';
 
     public function mount(): void
@@ -121,7 +133,35 @@ class Index extends Component
         $this->ringkasan = $parsed['ringkasan'];
         $this->kontrol = $parsed['kontrol'];
         $this->galat = $parsed['errors'];
+
+        $this->kelompokGanda = $service->kandidatGanda(Auth::user()->desa_id, $parsed['rows']);
+        $this->gabung = [];
+        $this->pisah = [];
+        $this->namaTujuan = [];
+        foreach ($this->kelompokGanda as $g) {
+            if ($g['jenis'] === 'mirip') {
+                $this->gabung[$g['kunci']] = false;
+                $this->namaTujuan[$g['kunci']] = $g['saran'];
+            } else {
+                $this->pisah[$g['kunci']] = false;
+            }
+        }
+
         $this->step = 2;
+    }
+
+    /** Perkiraan jumlah orang dari file setelah keputusan verifikasi nama. */
+    public function getPerkiraanAnggotaProperty(): int
+    {
+        $jumlah = (int) ($this->ringkasan['jumlah_anggota'] ?? 0);
+        foreach ($this->kelompokGanda as $g) {
+            $dipilih = $g['jenis'] === 'mirip' ? ! empty($this->gabung[$g['kunci']]) : ! empty($this->pisah[$g['kunci']]);
+            if ($dipilih) {
+                $jumlah += $g['selisih'];
+            }
+        }
+
+        return $jumlah;
     }
 
     public function batal(): void
@@ -129,7 +169,7 @@ class Index extends Component
         if ($this->storedPath !== '') {
             Storage::delete($this->storedPath);
         }
-        $this->reset('uploadFile', 'storedPath', 'periode', 'ringkasan', 'kontrol', 'galat', 'hasil', 'pesanError');
+        $this->reset('uploadFile', 'storedPath', 'periode', 'ringkasan', 'kontrol', 'galat', 'hasil', 'pesanError', 'kelompokGanda', 'gabung', 'namaTujuan', 'pisah');
         $this->step = 1;
     }
 
@@ -165,6 +205,7 @@ class Index extends Component
                 akunPiutangId: $this->akun_piutang_id,
                 akunModalId: $this->akun_modal_id,
                 userId: Auth::id(),
+                keputusan: $service->keputusan($this->kelompokGanda, $this->gabung, $this->namaTujuan, $this->pisah),
             );
         } catch (\Throwable $e) {
             report($e);

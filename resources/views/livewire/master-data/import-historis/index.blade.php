@@ -41,9 +41,14 @@
                     <p class="text-xs text-zinc-500">{{ number_format($ringkasan['jumlah_aktif'] ?? 0) }} aktif · {{ number_format($ringkasan['jumlah_lunas'] ?? 0) }} lunas</p>
                 </div>
                 <div class="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Anggota unik</p>
-                    <p class="text-2xl font-bold">{{ number_format($ringkasan['jumlah_anggota'] ?? 0) }}</p>
-                    <p class="text-xs text-zinc-500">NIK sementara, dilengkapi belakangan</p>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Anggota (orang)</p>
+                    <p class="text-2xl font-bold">{{ number_format($this->perkiraanAnggota) }}</p>
+                    <p class="text-xs text-zinc-500">
+                        @if($this->perkiraanAnggota !== (int) ($ringkasan['jumlah_anggota'] ?? 0))
+                            {{ number_format($ringkasan['jumlah_anggota'] ?? 0) }} nama berbeda di file, disesuaikan verifikasi nama ·
+                        @endif
+                        NIK sementara, dilengkapi belakangan
+                    </p>
                 </div>
                 <div class="p-4 rounded-lg bg-sky-50 dark:bg-sky-900/30">
                     <p class="text-xs text-zinc-500 dark:text-zinc-400">Total pokok tersalurkan</p>
@@ -79,6 +84,79 @@
                         @foreach($galat as $g)<li>{{ $g }}</li>@endforeach
                     </ul>
                 </div>
+            @endif
+
+            {{-- Verifikasi nama: Excel lama tidak punya NIK --}}
+            @php
+                $grupMirip = collect($kelompokGanda)->where('jenis', 'mirip');
+                $grupSenama = collect($kelompokGanda)->where('jenis', 'senama');
+            @endphp
+            @if($grupMirip->isNotEmpty() || $grupSenama->isNotEmpty())
+                <flux:separator />
+                <div>
+                    <flux:heading size="sm">Verifikasi nama ({{ count($kelompokGanda) }} kelompok perlu dicek)</flux:heading>
+                    <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                        File Excel tidak memuat NIK, jadi sistem mengenali orang dari nama dan jenis kelamin.
+                        Periksa kelompok di bawah bersama pengelola yang mengenal pemanfaat. Jika tidak dicentang, data masuk apa adanya.
+                    </p>
+                </div>
+
+                @if($grupMirip->isNotEmpty())
+                    <div class="space-y-2">
+                        <p class="text-sm font-semibold">Nama mirip ({{ $grupMirip->count() }}) — centang bila orang yang sama</p>
+                        <div class="max-h-96 overflow-y-auto space-y-2 pr-1">
+                            @foreach($grupMirip as $g)
+                                <div wire:key="grup-{{ $g['kunci'] }}" class="p-3 rounded-lg border {{ ($gabung[$g['kunci']] ?? false) ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20' : 'border-zinc-200 dark:border-zinc-700' }}">
+                                    <div class="flex flex-wrap items-start justify-between gap-3">
+                                        <ul class="text-sm space-y-0.5">
+                                            @foreach($g['anggota'] as $a)
+                                                <li>
+                                                    <span class="font-medium">{{ $a['nama'] }}</span>
+                                                    <span class="text-zinc-500">({{ $a['jenis_kelamin'] ?? '-' }})</span>
+                                                    @if($a['jumlah_pinjaman']) · {{ $a['jumlah_pinjaman'] }} pinjaman @endif
+                                                    @if($a['di_sistem']) <flux:badge size="sm" color="sky">sudah di sistem</flux:badge> @endif
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                        <div class="flex flex-col gap-2 min-w-56">
+                                            <flux:checkbox wire:model.live="gabung.{{ $g['kunci'] }}" label="Orang yang sama, gabungkan" />
+                                            @if($gabung[$g['kunci']] ?? false)
+                                                <flux:select wire:model="namaTujuan.{{ $g['kunci'] }}" size="sm" label="Pakai nama">
+                                                    @foreach($g['anggota'] as $a)
+                                                        <option value="{{ $a['kunci'] }}">{{ $a['nama'] }}{{ $a['di_sistem'] ? ' (di sistem)' : '' }}</option>
+                                                    @endforeach
+                                                </flux:select>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if($grupSenama->isNotEmpty())
+                    <div class="space-y-2">
+                        <p class="text-sm font-semibold">Nama sama, masa pinjaman tumpang tindih ({{ $grupSenama->count() }}) — centang bila sebenarnya orang berbeda</p>
+                        <div class="max-h-96 overflow-y-auto space-y-2 pr-1">
+                            @foreach($grupSenama as $g)
+                                <div wire:key="grup-{{ $g['kunci'] }}" class="p-3 rounded-lg border {{ ($pisah[$g['kunci']] ?? false) ? 'border-amber-300 bg-amber-50 dark:bg-amber-900/20' : 'border-zinc-200 dark:border-zinc-700' }}">
+                                    <div class="flex flex-wrap items-start justify-between gap-3">
+                                        <div class="text-sm">
+                                            <p class="font-medium">{{ $g['anggota'][0]['nama'] }} <span class="text-zinc-500">({{ $g['anggota'][0]['jenis_kelamin'] ?? '-' }})</span></p>
+                                            <ul class="text-zinc-600 dark:text-zinc-400">
+                                                @foreach($g['pinjaman'] as $p)
+                                                    <li>SPPK {{ $p['no_sppk'] }} · {{ \Carbon\Carbon::parse($p['tanggal'])->format('d/m/Y') }} · {{ $p['tenor'] }} bln · Rp {{ number_format($p['pokok'], 0, ',', '.') }} {{ $p['lunas'] ? '(lunas)' : '' }}</li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                        <flux:checkbox wire:model.live="pisah.{{ $g['kunci'] }}" label="Orang berbeda, pisahkan" />
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             @endif
 
             <flux:separator />
