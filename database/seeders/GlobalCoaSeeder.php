@@ -47,6 +47,9 @@ class GlobalCoaSeeder extends Seeder
             );
         }
 
+        // Lengkapi dengan akun standar Neraca Percobaan (LKN I) UEK-SP.
+        \App\Support\CoaStandar::lengkapi();
+
         $this->command->info('✓ COA Global berhasil dibuat');
     }
 }

@@ -159,6 +159,7 @@ prod-deploy: ## Deploy: pull kode, build, up, migrate, cache ulang
 	$(DC_PROD) build app
 	$(DC_PROD) up -d
 	$(DC_PROD) exec app php artisan migrate --force
+	$(DC_PROD) exec app php artisan sipkud:coa-standar
 	$(DC_PROD) exec app php artisan config:cache
 	$(DC_PROD) exec app php artisan route:cache
 	$(DC_PROD) exec app php artisan view:cache
