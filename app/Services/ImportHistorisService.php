@@ -430,28 +430,26 @@ class ImportHistorisService
             }
             sort($anggotaKelompok);
 
+            // Urutkan: yang sudah di sistem dulu, lalu yang pinjamannya paling banyak.
+            usort($anggotaKelompok, fn ($a, $b) => [$identitas[$b]['di_sistem'], count($identitas[$b]['pinjaman']), $identitas[$a]['nama']]
+                <=> [$identitas[$a]['di_sistem'], count($identitas[$a]['pinjaman']), $identitas[$b]['nama']]);
+
             $anggota = array_map(fn ($k) => [
                 'kunci' => $k,
                 'nama' => $identitas[$k]['nama'],
                 'jenis_kelamin' => $identitas[$k]['jenis_kelamin'],
                 'jumlah_pinjaman' => count($identitas[$k]['pinjaman']),
                 'di_sistem' => $identitas[$k]['di_sistem'],
+                // Anggota lama yang tidak ada di file: hanya bisa jadi tujuan.
+                'hanya_sistem' => ! empty($identitas[$k]['hanya_sistem']),
+                // Ejaan sama persis setelah dibakukan (mis. "SUTARDI 2" = "SUTARDI").
+                'normal' => NamaOrang::normal($identitas[$k]['nama']),
             ], $anggotaKelompok);
-
-            // Saran nama: yang sudah di sistem, lalu yang paling sering, lalu terpanjang.
-            $saran = collect($anggota)->sortBy([
-                fn ($a, $b) => $b['di_sistem'] <=> $a['di_sistem'],
-                fn ($a, $b) => $b['jumlah_pinjaman'] <=> $a['jumlah_pinjaman'],
-                fn ($a, $b) => mb_strlen($b['nama']) <=> mb_strlen($a['nama']),
-            ])->first();
 
             $hasil[] = [
                 'kunci' => 'm-'.substr(sha1(implode('#', $anggotaKelompok)), 0, 16),
                 'jenis' => 'mirip',
                 'anggota' => $anggota,
-                'saran' => $saran['kunci'],
-                // Selisih jumlah orang bila digabung (hanya yang dari file).
-                'selisih' => -(count($dariFile) - 1),
             ];
         }
 
@@ -491,27 +489,64 @@ class ImportHistorisService
     }
 
     /**
+     * Nama "akar" anggota ke-$i dalam kelompok mirip: ikuti pilihan
+     * "sama dengan" sampai ke nama yang berdiri sendiri. Pilihan yang
+     * melingkar dianggap orang sendiri.
+     *
+     * @param  array<int|string, mixed>  $tujuanGrup  indeks anggota => indeks tujuan ('' = orang sendiri)
+     */
+    public function akar(array $g, array $tujuanGrup, int $i): int
+    {
+        $dilalui = [$i => true];
+        $kini = $i;
+        while (($t = $tujuanGrup[$kini] ?? '') !== '' && $t !== null && isset($g['anggota'][(int) $t])
+            && empty($g['anggota'][$kini]['hanya_sistem'])) {
+            $kini = (int) $t;
+            if (isset($dilalui[$kini])) {
+                return $i;
+            }
+            $dilalui[$kini] = true;
+        }
+
+        return $kini;
+    }
+
+    /** Perubahan jumlah orang dari file akibat pilihan pada satu kelompok "mirip". */
+    public function selisihMirip(array $g, array $tujuanGrup): int
+    {
+        $dariFile = [];
+        $akar = [];
+        foreach ($g['anggota'] as $i => $a) {
+            if (! $a['hanya_sistem']) {
+                $dariFile[] = $i;
+                $akar[$this->akar($g, $tujuanGrup, $i)] = true;
+            }
+        }
+
+        return count($akar) - count($dariFile);
+    }
+
+    /**
      * Ubah pilihan operator menjadi keputusan untuk import().
      *
      * @param  array<int, array<string, mixed>>  $kelompok  hasil kandidatGanda()
-     * @param  array<string, bool>  $gabung  kunci kelompok "mirip" => digabung?
-     * @param  array<string, string>  $namaTujuan  kunci kelompok => kunci anggota yang namanya dipakai
+     * @param  array<string, array<int|string, mixed>>  $tujuan  kunci kelompok "mirip" => [indeks anggota => indeks tujuan atau '']
      * @param  array<string, bool>  $pisah  kunci kelompok "senama" => dipisah?
      * @return array{alias: array<string, array{nama: string, jenis_kelamin: ?string}>, pisah: array<string, bool>}
      */
-    public function keputusan(array $kelompok, array $gabung, array $namaTujuan, array $pisah): array
+    public function keputusan(array $kelompok, array $tujuan, array $pisah): array
     {
         $hasil = ['alias' => [], 'pisah' => []];
 
         foreach ($kelompok as $g) {
-            if ($g['jenis'] === 'mirip' && ! empty($gabung[$g['kunci']])) {
-                $tujuan = collect($g['anggota'])->firstWhere('kunci', $namaTujuan[$g['kunci']] ?? $g['saran'])
-                    ?? collect($g['anggota'])->firstWhere('kunci', $g['saran']);
-                foreach ($g['anggota'] as $a) {
-                    if ($a['kunci'] !== $tujuan['kunci'] && ! str_starts_with($a['kunci'], 'db:')) {
+            if ($g['jenis'] === 'mirip') {
+                $tujuanGrup = $tujuan[$g['kunci']] ?? [];
+                foreach ($g['anggota'] as $i => $a) {
+                    $akar = $this->akar($g, $tujuanGrup, $i);
+                    if ($akar !== $i && ! $a['hanya_sistem']) {
                         $hasil['alias'][$a['kunci']] = [
-                            'nama' => $tujuan['nama'],
-                            'jenis_kelamin' => $tujuan['jenis_kelamin'],
+                            'nama' => $g['anggota'][$akar]['nama'],
+                            'jenis_kelamin' => $g['anggota'][$akar]['jenis_kelamin'],
                         ];
                     }
                 }

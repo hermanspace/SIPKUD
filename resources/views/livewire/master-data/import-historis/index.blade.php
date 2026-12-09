@@ -97,38 +97,52 @@
                     <flux:heading size="sm">Verifikasi nama ({{ count($kelompokGanda) }} kelompok perlu dicek)</flux:heading>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
                         File Excel tidak memuat NIK, jadi sistem mengenali orang dari nama dan jenis kelamin.
-                        Periksa kelompok di bawah bersama pengelola yang mengenal pemanfaat. Jika tidak dicentang, data masuk apa adanya.
+                        Periksa kelompok di bawah bersama pengelola yang mengenal pemanfaat. Bila tidak diubah, setiap nama masuk sebagai orang sendiri.
                     </p>
                 </div>
 
                 @if($grupMirip->isNotEmpty())
                     <div class="space-y-2">
-                        <p class="text-sm font-semibold">Nama mirip ({{ $grupMirip->count() }}) — centang bila orang yang sama</p>
-                        <div class="max-h-96 overflow-y-auto space-y-2 pr-1">
+                        <p class="text-sm font-semibold">Nama mirip ({{ $grupMirip->count() }}) — tentukan per nama</p>
+                        <p class="text-xs text-zinc-500">
+                            Setiap nama diputuskan sendiri: biarkan <em>Orang sendiri</em>, atau pilih <em>Sama dengan …</em> bila itu orang yang sama.
+                            Nama lain di kelompok yang sama tidak ikut terpengaruh.
+                        </p>
+                        <div class="max-h-[32rem] overflow-y-auto space-y-2 pr-1">
                             @foreach($grupMirip as $g)
-                                <div wire:key="grup-{{ $g['kunci'] }}" class="p-3 rounded-lg border {{ ($gabung[$g['kunci']] ?? false) ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20' : 'border-zinc-200 dark:border-zinc-700' }}">
-                                    <div class="flex flex-wrap items-start justify-between gap-3">
-                                        <ul class="text-sm space-y-0.5">
-                                            @foreach($g['anggota'] as $a)
-                                                <li>
+                                @php
+                                    $pilihan = $tujuan[$g['kunci']] ?? [];
+                                    $adaGabung = collect($pilihan)->contains(fn ($v) => $v !== '' && $v !== null);
+                                    $normalGanda = collect($g['anggota'])->countBy('normal')->filter(fn ($n) => $n > 1);
+                                @endphp
+                                <div wire:key="grup-{{ $g['kunci'] }}" class="p-3 rounded-lg border {{ $adaGabung ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20' : 'border-zinc-200 dark:border-zinc-700' }}">
+                                    <table class="w-full text-sm">
+                                        @foreach($g['anggota'] as $i => $a)
+                                            <tr wire:key="grup-{{ $g['kunci'] }}-{{ $i }}" class="align-middle">
+                                                <td class="py-1 pr-3">
                                                     <span class="font-medium">{{ $a['nama'] }}</span>
                                                     <span class="text-zinc-500">({{ $a['jenis_kelamin'] ?? '-' }})</span>
                                                     @if($a['jumlah_pinjaman']) · {{ $a['jumlah_pinjaman'] }} pinjaman @endif
                                                     @if($a['di_sistem']) <flux:badge size="sm" color="sky">sudah di sistem</flux:badge> @endif
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                        <div class="flex flex-col gap-2 min-w-56">
-                                            <flux:checkbox wire:model.live="gabung.{{ $g['kunci'] }}" label="Orang yang sama, gabungkan" />
-                                            @if($gabung[$g['kunci']] ?? false)
-                                                <flux:select wire:model="namaTujuan.{{ $g['kunci'] }}" size="sm" label="Pakai nama">
-                                                    @foreach($g['anggota'] as $a)
-                                                        <option value="{{ $a['kunci'] }}">{{ $a['nama'] }}{{ $a['di_sistem'] ? ' (di sistem)' : '' }}</option>
-                                                    @endforeach
-                                                </flux:select>
-                                            @endif
-                                        </div>
-                                    </div>
+                                                    @if($normalGanda->has($a['normal'])) <flux:badge size="sm" color="amber">ejaan sama</flux:badge> @endif
+                                                </td>
+                                                <td class="py-1 w-64">
+                                                    @if($a['hanya_sistem'])
+                                                        <span class="text-xs text-zinc-500">anggota lama, bisa dipilih sebagai tujuan</span>
+                                                    @else
+                                                        <flux:select wire:model.live="tujuan.{{ $g['kunci'] }}.{{ $i }}" size="sm">
+                                                            <option value="">Orang sendiri</option>
+                                                            @foreach($g['anggota'] as $j => $b)
+                                                                @if($j !== $i)
+                                                                    <option value="{{ $j }}">Sama dengan {{ $b['nama'] }}{{ $b['di_sistem'] ? ' (di sistem)' : '' }}</option>
+                                                                @endif
+                                                            @endforeach
+                                                        </flux:select>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </table>
                                 </div>
                             @endforeach
                         </div>

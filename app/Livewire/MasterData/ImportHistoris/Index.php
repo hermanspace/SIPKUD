@@ -46,11 +46,13 @@ class Index extends Component
     /** Kelompok nama mirip/senama yang perlu diverifikasi (lihat kandidatGanda). */
     public array $kelompokGanda = [];
 
-    /** @var array<string, bool> kunci kelompok "mirip" => orang yang sama */
-    public array $gabung = [];
-
-    /** @var array<string, string> kunci kelompok => kunci anggota yang namanya dipakai */
-    public array $namaTujuan = [];
+    /**
+     * Pilihan per nama pada kelompok "mirip":
+     * kunci kelompok => [indeks anggota => indeks anggota tujuan, '' = orang sendiri]
+     *
+     * @var array<string, array<int, string>>
+     */
+    public array $tujuan = [];
 
     /** @var array<string, bool> kunci kelompok "senama" => orang berbeda */
     public array $pisah = [];
@@ -135,13 +137,11 @@ class Index extends Component
         $this->galat = $parsed['errors'];
 
         $this->kelompokGanda = $service->kandidatGanda(Auth::user()->desa_id, $parsed['rows']);
-        $this->gabung = [];
+        $this->tujuan = [];
         $this->pisah = [];
-        $this->namaTujuan = [];
         foreach ($this->kelompokGanda as $g) {
             if ($g['jenis'] === 'mirip') {
-                $this->gabung[$g['kunci']] = false;
-                $this->namaTujuan[$g['kunci']] = $g['saran'];
+                $this->tujuan[$g['kunci']] = array_fill(0, count($g['anggota']), '');
             } else {
                 $this->pisah[$g['kunci']] = false;
             }
@@ -150,13 +150,52 @@ class Index extends Component
         $this->step = 2;
     }
 
+    /**
+     * "X sama dengan Y": pilihan diratakan ke nama akarnya supaya tidak
+     * berantai, dan pilihan yang membuat lingkaran (Y sama dengan X)
+     * menggantikan pilihan lama.
+     */
+    public function updatedTujuan($nilai, ?string $kunci = null): void
+    {
+        if ($kunci === null) {
+            return;
+        }
+        [$grup, $indeks] = array_pad(explode('.', $kunci, 2), 2, null);
+        $g = collect($this->kelompokGanda)->firstWhere('kunci', $grup);
+        if (! $g || $indeks === null) {
+            return;
+        }
+
+        $service = app(ImportHistorisService::class);
+        $pilihan = $this->tujuan[$grup] ?? [];
+        $i = (int) $indeks;
+
+        if ($nilai !== '' && $nilai !== null) {
+            $t = (int) $nilai;
+            // Tujuan yang ternyata menunjuk balik ke nama ini dilepas dulu.
+            if ($service->akar($g, array_replace($pilihan, [$i => '']), $t) === $i) {
+                $pilihan[$t] = '';
+            }
+        }
+
+        // Nama lain yang sebelumnya menunjuk ke nama ini ikut berpindah.
+        $hasil = [];
+        foreach ($g['anggota'] as $j => $_) {
+            $akar = $service->akar($g, $pilihan, $j);
+            $hasil[$j] = $akar === $j ? '' : (string) $akar;
+        }
+        $this->tujuan[$grup] = $hasil;
+    }
+
     /** Perkiraan jumlah orang dari file setelah keputusan verifikasi nama. */
     public function getPerkiraanAnggotaProperty(): int
     {
+        $service = app(ImportHistorisService::class);
         $jumlah = (int) ($this->ringkasan['jumlah_anggota'] ?? 0);
         foreach ($this->kelompokGanda as $g) {
-            $dipilih = $g['jenis'] === 'mirip' ? ! empty($this->gabung[$g['kunci']]) : ! empty($this->pisah[$g['kunci']]);
-            if ($dipilih) {
+            if ($g['jenis'] === 'mirip') {
+                $jumlah += $service->selisihMirip($g, $this->tujuan[$g['kunci']] ?? []);
+            } elseif (! empty($this->pisah[$g['kunci']])) {
                 $jumlah += $g['selisih'];
             }
         }
@@ -169,7 +208,7 @@ class Index extends Component
         if ($this->storedPath !== '') {
             Storage::delete($this->storedPath);
         }
-        $this->reset('uploadFile', 'storedPath', 'periode', 'ringkasan', 'kontrol', 'galat', 'hasil', 'pesanError', 'kelompokGanda', 'gabung', 'namaTujuan', 'pisah');
+        $this->reset('uploadFile', 'storedPath', 'periode', 'ringkasan', 'kontrol', 'galat', 'hasil', 'pesanError', 'kelompokGanda', 'tujuan', 'pisah');
         $this->step = 1;
     }
 
@@ -205,7 +244,7 @@ class Index extends Component
                 akunPiutangId: $this->akun_piutang_id,
                 akunModalId: $this->akun_modal_id,
                 userId: Auth::id(),
-                keputusan: $service->keputusan($this->kelompokGanda, $this->gabung, $this->namaTujuan, $this->pisah),
+                keputusan: $service->keputusan($this->kelompokGanda, $this->tujuan, $this->pisah),
             );
         } catch (\Throwable $e) {
             report($e);

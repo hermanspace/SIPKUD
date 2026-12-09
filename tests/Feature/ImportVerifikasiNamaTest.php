@@ -68,16 +68,18 @@ it('mengelompokkan penulisan nama yang mirip, tapi tidak yang beda jenis kelamin
         ->and(collect($kelompok[0]['anggota'])->pluck('nama')->sort()->values()->all())->toBe(['MHD YUSUF', 'MUHAMMAD YUSUF']);
 });
 
-it('menggabungkan nama mirip menjadi satu anggota bila dicentang', function () {
+it('menggabungkan nama mirip menjadi satu anggota bila dipilih sama', function () {
     $rows = [
         barisPinjaman(1, 'MHD YUSUF', 'L', '2016-01-01'),
         barisPinjaman(2, 'MUHAMMAD YUSUF', 'L', '2017-03-01', lunas: false),
     ];
     $kelompok = $this->service->kandidatGanda($this->desa->id, $rows);
     $g = $kelompok[0];
-    $tujuan = collect($g['anggota'])->firstWhere('nama', 'MUHAMMAD YUSUF')['kunci'];
+    $nama = array_column($g['anggota'], 'nama');
+    $iMhd = array_search('MHD YUSUF', $nama);
+    $iMuh = array_search('MUHAMMAD YUSUF', $nama);
 
-    $keputusan = $this->service->keputusan($kelompok, [$g['kunci'] => true], [$g['kunci'] => $tujuan], []);
+    $keputusan = $this->service->keputusan($kelompok, [$g['kunci'] => [$iMhd => (string) $iMuh, $iMuh => '']], []);
     $hasil = imporBaris($this, $rows, $keputusan);
 
     expect($hasil['anggota_baru'])->toBe(1)
@@ -85,7 +87,7 @@ it('menggabungkan nama mirip menjadi satu anggota bila dicentang', function () {
         ->and(Pinjaman::withoutGlobalScopes()->distinct()->count('anggota_id'))->toBe(1);
 });
 
-it('tanpa centang, nama mirip tetap menjadi anggota terpisah', function () {
+it('tanpa pilihan, nama mirip tetap menjadi anggota terpisah', function () {
     $rows = [
         barisPinjaman(1, 'MHD YUSUF', 'L', '2016-01-01'),
         barisPinjaman(2, 'MUHAMMAD YUSUF', 'L', '2017-03-01'),
@@ -104,9 +106,10 @@ it('menyambungkan ke anggota yang sudah ada di sistem dengan ejaan berbeda', fun
     $kelompok = $this->service->kandidatGanda($this->desa->id, $rows);
     expect($kelompok)->toHaveCount(1);
     $g = $kelompok[0];
-    expect($g['saran'])->toBe('db:'.$lama->id);
+    expect($g['anggota'][0]['kunci'])->toBe('db:'.$lama->id)
+        ->and($g['anggota'][0]['hanya_sistem'])->toBeTrue();
 
-    $hasil = imporBaris($this, $rows, $this->service->keputusan($kelompok, [$g['kunci'] => true], [$g['kunci'] => $g['saran']], []));
+    $hasil = imporBaris($this, $rows, $this->service->keputusan($kelompok, [$g['kunci'] => [0 => '', 1 => '0']], []));
 
     expect($hasil['anggota_baru'])->toBe(0)
         ->and($hasil['anggota_terhubung'])->toBe(1)
@@ -125,14 +128,14 @@ it('menandai nama sama dengan pinjaman tumpang tindih dan bisa dipisah', functio
     expect($kelompok)->toHaveCount(1)
         ->and($kelompok[0]['anggota'][0]['nama'])->toBe('DESI');
 
-    $hasil = imporBaris($this, $rows, $this->service->keputusan($kelompok->all(), [], [], [$kelompok[0]['kunci'] => true]));
+    $hasil = imporBaris($this, $rows, $this->service->keputusan($kelompok->all(), [], [$kelompok[0]['kunci'] => true]));
 
     expect($hasil['anggota_baru'])->toBe(3)
         ->and(Anggota::withoutGlobalScopes()->where('nama', 'DESI')->count())->toBe(2)
         ->and(Anggota::withoutGlobalScopes()->where('nama', 'RUDI')->count())->toBe(1);
 });
 
-it('layar tinjau menampilkan kelompok nama dan perkiraan jumlah orang', function () {
+it('layar tinjau: keputusan per nama dan perkiraan jumlah orang', function () {
     $rows = [
         barisPinjaman(1, 'MHD YUSUF', 'L', '2016-01-01'),
         barisPinjaman(2, 'MUHAMMAD YUSUF', 'L', '2017-03-01'),
@@ -149,15 +152,73 @@ it('layar tinjau menampilkan kelompok nama dan perkiraan jumlah orang', function
         ->set('step', 2)
         ->set('ringkasan', ['jumlah_anggota' => 3])
         ->set('kelompokGanda', $kelompok)
-        ->set('gabung', [$mirip['kunci'] => false])
+        ->set('tujuan', [$mirip['kunci'] => ['', '']])
         ->set('pisah', [$senama['kunci'] => false])
-        ->set('namaTujuan', [$mirip['kunci'] => $mirip['saran']])
         ->assertSee('Verifikasi nama (2 kelompok perlu dicek)')
-        ->assertSee('MHD YUSUF')
+        ->assertSee('Sama dengan MUHAMMAD YUSUF')
         ->assertSee('SPPK 4')
-        ->set("gabung.{$mirip['kunci']}", true)
-        ->assertSee('Pakai nama')
+        ->assertSet('perkiraanAnggota', 3)
+        ->set("tujuan.{$mirip['kunci']}.0", '1')
         ->assertSet('perkiraanAnggota', 2)
         ->set("pisah.{$senama['kunci']}", true)
         ->assertSet('perkiraanAnggota', 3);
+});
+
+it('kasus SUHARDI/SUTARDI 2/SUTARDI/SUWARDI: hanya SUTARDI 2 yang digabung ke SUTARDI', function () {
+    $rows = [
+        barisPinjaman(1, 'SUHARDI', 'L', '2015-01-01'), barisPinjaman(2, 'SUHARDI', 'L', '2016-06-01'),
+        barisPinjaman(3, 'SUTARDI 2', 'L', '2015-01-01'),
+        barisPinjaman(4, 'SUTARDI', 'L', '2012-01-01'), barisPinjaman(5, 'SUTARDI', 'L', '2013-01-01'),
+        barisPinjaman(6, 'SUWARDI', 'L', '2014-01-01'), barisPinjaman(7, 'SUWARDI', 'L', '2016-01-01'),
+    ];
+    $kelompok = $this->service->kandidatGanda($this->desa->id, $rows);
+    $g = collect($kelompok)->firstWhere('jenis', 'mirip');
+    $nama = array_column($g['anggota'], 'nama');
+    expect($nama)->toHaveCount(4);
+
+    $i = fn ($n) => array_search($n, $nama);
+    $sutardi2 = $g['anggota'][$i('SUTARDI 2')];
+    expect($sutardi2['normal'])->toBe($g['anggota'][$i('SUTARDI')]['normal']);
+
+    $this->actingAs($this->admin);
+    $c = Livewire\Livewire::test(App\Livewire\MasterData\ImportHistoris\Index::class)
+        ->set('step', 2)
+        ->set('ringkasan', ['jumlah_anggota' => 4])
+        ->set('kelompokGanda', $kelompok)
+        ->set('tujuan', [$g['kunci'] => array_fill(0, 4, '')])
+        ->assertSee('ejaan sama')
+        ->set("tujuan.{$g['kunci']}.{$i('SUTARDI 2')}", (string) $i('SUTARDI'))
+        ->assertSet('perkiraanAnggota', 3);
+
+    $keputusan = $this->service->keputusan($kelompok, $c->get('tujuan'), []);
+    expect($keputusan['alias'])->toHaveCount(1);
+
+    $hasil = imporBaris($this, $rows, $keputusan);
+    expect($hasil['anggota_baru'])->toBe(3)
+        ->and(App\Models\Anggota::withoutGlobalScopes()->pluck('nama')->sort()->values()->all())->toBe(['SUHARDI', 'SUTARDI', 'SUWARDI']);
+});
+
+it('pilihan berantai diratakan dan pilihan melingkar menggantikan yang lama', function () {
+    $rows = [
+        barisPinjaman(1, 'SUHARDI', 'L', '2015-01-01'),
+        barisPinjaman(2, 'SUTARDI', 'L', '2012-01-01'),
+        barisPinjaman(3, 'SUWARDI', 'L', '2014-01-01'),
+    ];
+    $kelompok = $this->service->kandidatGanda($this->desa->id, $rows);
+    $g = $kelompok[0];
+    $k = $g['kunci'];
+
+    $this->actingAs($this->admin);
+    Livewire\Livewire::test(App\Livewire\MasterData\ImportHistoris\Index::class)
+        ->set('step', 2)
+        ->set('ringkasan', ['jumlah_anggota' => 3])
+        ->set('kelompokGanda', $kelompok)
+        ->set('tujuan', [$k => ['', '', '']])
+        ->set("tujuan.$k.0", '1')        // A sama dengan B
+        ->set("tujuan.$k.1", '2')        // B sama dengan C -> A ikut ke C
+        ->assertSet("tujuan.$k", ['2', '2', ''])
+        ->assertSet('perkiraanAnggota', 1)
+        ->set("tujuan.$k.2", '0')        // C sama dengan A (melingkar) -> A dan B jadi tujuan
+        ->assertSet("tujuan.$k", ['', '0', '0'])
+        ->assertSet('perkiraanAnggota', 1);
 });
