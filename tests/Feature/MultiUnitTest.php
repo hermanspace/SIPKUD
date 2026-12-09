@@ -114,3 +114,8 @@ it('admin desa menentukan jenis unit; hanya boleh satu unit simpan pinjam', func
         ->assertHasNoErrors();
     expect(UnitUsaha::where('kode_unit', 'LPG')->value('jenis_unit'))->toBe('perdagangan');
 });
+
+it('kartu BUMDes tampil paling depan sebagai induk', function () {
+    $this->actingAs($this->admin)->get(route('pilih-unit'))
+        ->assertSeeInOrder(['BUMDes (semua unit)', 'Unit Simpan Pinjam', 'Unit Ketapang']);
+});

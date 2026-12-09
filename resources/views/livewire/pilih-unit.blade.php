@@ -82,6 +82,17 @@
         </div>
 
         <div class="pu-grid">
+            @if($bolehBumdes)
+                <button type="button" class="pu-card {{ \App\Support\UnitAktif::isBumdes() ? 'aktif' : '' }}" style="--c:var(--bm)" wire:click="masukBumdes">
+                    <span class="pu-sign">{!! $awan !!}{!! $rumah !!}<span class="pu-jenis">BUMDes</span></span>
+                    <span class="pu-txt">
+                        <span class="pu-nm pu-serif">BUMDes (semua unit)</span>
+                        <span class="pu-fg" style="white-space:normal">Profil BUMDes, unit usaha, admin unit, laporan gabungan</span>
+                        <span class="pu-cta">Buka BUMDes &rarr;</span>
+                    </span>
+                </button>
+            @endif
+
             @foreach($units as $u)
                 @php $boleh = \App\Support\UnitAktif::bolehMasuk($user, $u); @endphp
                 <button type="button" wire:key="unit-{{ $u->id }}" class="pu-card {{ $unitAktifId === $u->id ? 'aktif' : '' }}" style="--c:{{ $u->warna() }}"
@@ -104,16 +115,6 @@
                 </button>
             @endforeach
 
-            @if($bolehBumdes)
-                <button type="button" class="pu-card {{ \App\Support\UnitAktif::isBumdes() ? 'aktif' : '' }}" style="--c:var(--bm)" wire:click="masukBumdes">
-                    <span class="pu-sign">{!! $awan !!}{!! $rumah !!}<span class="pu-jenis">BUMDes</span></span>
-                    <span class="pu-txt">
-                        <span class="pu-nm pu-serif">BUMDes (semua unit)</span>
-                        <span class="pu-fg" style="white-space:normal">Profil BUMDes, unit usaha, admin unit, laporan gabungan</span>
-                        <span class="pu-cta">Buka BUMDes &rarr;</span>
-                    </span>
-                </button>
-            @endif
         </div>
     </main>
 </div>
