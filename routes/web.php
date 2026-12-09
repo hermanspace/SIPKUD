@@ -38,8 +38,13 @@ Route::get('/', function () {
 })->name('home');
 
 Route::view('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'unit:pilih'])
     ->name('dashboard');
+
+// Layar pilih unit usaha (Admin Desa / Admin Unit) setelah login
+Route::get('pilih-unit', App\Livewire\PilihUnit::class)
+    ->middleware(['auth', 'tenant'])
+    ->name('pilih-unit');
 
 Route::get('user-manual', Index::class)
     ->middleware(['auth'])
@@ -96,42 +101,42 @@ Route::middleware(['auth'])->group(function () {
     // Admin Desa & Admin Kecamatan Routes - Master Data
     // Index routes - bisa diakses oleh admin desa dan admin kecamatan (read-only untuk admin kecamatan)
     Route::middleware(['can:view_desa_data', 'tenant'])->group(function () {
-        Route::get('kelompok', App\Livewire\MasterData\Kelompok\Index::class)->name('kelompok.index');
-        Route::get('anggota', App\Livewire\MasterData\Anggota\Index::class)->name('anggota.index');
-        Route::get('akun', App\Livewire\MasterData\Akun\Index::class)->name('akun.index');
-        Route::get('unit-usaha', App\Livewire\MasterData\UnitUsaha\Index::class)->name('unit-usaha.index');
-        Route::get('sektor-usaha', App\Livewire\MasterData\SektorUsaha\Index::class)->name('sektor-usaha.index');
-        Route::get('pinjaman', App\Livewire\Pinjaman\Index::class)->name('pinjaman.index');
+        Route::get('kelompok', App\Livewire\MasterData\Kelompok\Index::class)->name('kelompok.index')->middleware('unit:simpan_pinjam');
+        Route::get('anggota', App\Livewire\MasterData\Anggota\Index::class)->name('anggota.index')->middleware('unit:simpan_pinjam');
+        Route::get('akun', App\Livewire\MasterData\Akun\Index::class)->name('akun.index')->middleware('unit:semua');
+        Route::get('unit-usaha', App\Livewire\MasterData\UnitUsaha\Index::class)->name('unit-usaha.index')->middleware('unit:semua');
+        Route::get('sektor-usaha', App\Livewire\MasterData\SektorUsaha\Index::class)->name('sektor-usaha.index')->middleware('unit:simpan_pinjam');
+        Route::get('pinjaman', App\Livewire\Pinjaman\Index::class)->name('pinjaman.index')->middleware('unit:simpan_pinjam');
         // whereNumber agar tidak menabrak route pinjaman/create di grup admin_desa
         Route::get('pinjaman/{pinjaman}', App\Livewire\Pinjaman\Show::class)
-            ->whereNumber('pinjaman')->name('pinjaman.show');
-        Route::get('angsuran', App\Livewire\Angsuran\Index::class)->name('angsuran.index');
+            ->whereNumber('pinjaman')->name('pinjaman.show')->middleware('unit:simpan_pinjam');
+        Route::get('angsuran', App\Livewire\Angsuran\Index::class)->name('angsuran.index')->middleware('unit:simpan_pinjam');
         Route::get('angsuran/{angsuran}/kwitansi', App\Http\Controllers\KwitansiAngsuranController::class)
-            ->whereNumber('angsuran')->name('angsuran.kwitansi');
+            ->whereNumber('angsuran')->name('angsuran.kwitansi')->middleware('unit:simpan_pinjam');
 
         // Kas Harian
-        Route::get('kas', App\Livewire\Kas\Index::class)->name('kas.index');
+        Route::get('kas', App\Livewire\Kas\Index::class)->name('kas.index')->middleware('unit:unit');
 
         // Buku Memorial
-        Route::get('memorial', App\Livewire\Memorial\Index::class)->name('memorial.index');
+        Route::get('memorial', App\Livewire\Memorial\Index::class)->name('memorial.index')->middleware('unit:unit');
 
         // Laporan
-        Route::get('laporan/lpp-ued', LppUed::class)->name('laporan.lpp-ued');
-        Route::get('laporan/buku-kas', BukuKas::class)->name('laporan.buku-kas');
-        Route::get('laporan/akhir-usp', LaporanAkhirUsp::class)->name('laporan.akhir-usp');
-        Route::get('laporan/neraca-saldo', NeracaSaldo::class)->name('laporan.neraca-saldo');
-        Route::get('laporan/laba-rugi', LabaRugi::class)->name('laporan.laba-rugi');
-        Route::get('laporan/neraca', Neraca::class)->name('laporan.neraca');
-        Route::get('laporan/arus-kas', ArusKas::class)->name('laporan.arus-kas');
-        Route::get('laporan/perubahan-ekuitas', PerubahanEkuitas::class)->name('laporan.perubahan-ekuitas');
-        Route::get('laporan/kolektibilitas', Kolektibilitas::class)->name('laporan.kolektibilitas');
-        Route::get('laporan/calk', Calk::class)->name('laporan.calk');
-        Route::get('laporan/tahunan', LaporanTahunan::class)->name('laporan.tahunan');
-        Route::get('aset-tetap', App\Livewire\MasterData\AsetTetap\Index::class)->name('aset-tetap.index');
+        Route::get('laporan/lpp-ued', LppUed::class)->name('laporan.lpp-ued')->middleware('unit:simpan_pinjam');
+        Route::get('laporan/buku-kas', BukuKas::class)->name('laporan.buku-kas')->middleware('unit:unit');
+        Route::get('laporan/akhir-usp', LaporanAkhirUsp::class)->name('laporan.akhir-usp')->middleware('unit:simpan_pinjam');
+        Route::get('laporan/neraca-saldo', NeracaSaldo::class)->name('laporan.neraca-saldo')->middleware('unit:semua');
+        Route::get('laporan/laba-rugi', LabaRugi::class)->name('laporan.laba-rugi')->middleware('unit:semua');
+        Route::get('laporan/neraca', Neraca::class)->name('laporan.neraca')->middleware('unit:semua');
+        Route::get('laporan/arus-kas', ArusKas::class)->name('laporan.arus-kas')->middleware('unit:semua');
+        Route::get('laporan/perubahan-ekuitas', PerubahanEkuitas::class)->name('laporan.perubahan-ekuitas')->middleware('unit:semua');
+        Route::get('laporan/kolektibilitas', Kolektibilitas::class)->name('laporan.kolektibilitas')->middleware('unit:simpan_pinjam');
+        Route::get('laporan/calk', Calk::class)->name('laporan.calk')->middleware('unit:simpan_pinjam');
+        Route::get('laporan/tahunan', LaporanTahunan::class)->name('laporan.tahunan')->middleware('unit:simpan_pinjam');
+        Route::get('aset-tetap', App\Livewire\MasterData\AsetTetap\Index::class)->name('aset-tetap.index')->middleware('unit:unit');
 
         // Periode Akuntansi
-        Route::get('periode', App\Livewire\Periode\Index::class)->name('periode.index');
-        Route::get('periode/{desa_id}/{periode}', Show::class)->name('periode.show');
+        Route::get('periode', App\Livewire\Periode\Index::class)->name('periode.index')->middleware('unit:unit');
+        Route::get('periode/{desa_id}/{periode}', Show::class)->name('periode.show')->middleware('unit:unit');
     });
 
     // Master Akun (COA) - hanya Super Admin & Admin Kecamatan
@@ -143,37 +148,37 @@ Route::middleware(['auth'])->group(function () {
     // Admin Desa Routes - Create & Edit (admin kecamatan tidak bisa)
     Route::middleware(['can:admin_desa', 'tenant'])->group(function () {
         // Kelompok CRUD
-        Route::get('kelompok/create', App\Livewire\MasterData\Kelompok\Create::class)->name('kelompok.create');
-        Route::get('kelompok/{kelompok}/edit', App\Livewire\MasterData\Kelompok\Edit::class)->name('kelompok.edit');
+        Route::get('kelompok/create', App\Livewire\MasterData\Kelompok\Create::class)->name('kelompok.create')->middleware('unit:simpan_pinjam');
+        Route::get('kelompok/{kelompok}/edit', App\Livewire\MasterData\Kelompok\Edit::class)->name('kelompok.edit')->middleware('unit:simpan_pinjam');
 
         // Anggota CRUD
-        Route::get('anggota/create', App\Livewire\MasterData\Anggota\Create::class)->name('anggota.create');
-        Route::get('anggota/{anggota}/edit', App\Livewire\MasterData\Anggota\Edit::class)->name('anggota.edit');
-        Route::get('anggota/perbaikan-nik', App\Livewire\MasterData\Anggota\PerbaikanNik::class)->name('anggota.perbaikan-nik');
+        Route::get('anggota/create', App\Livewire\MasterData\Anggota\Create::class)->name('anggota.create')->middleware('unit:simpan_pinjam');
+        Route::get('anggota/{anggota}/edit', App\Livewire\MasterData\Anggota\Edit::class)->name('anggota.edit')->middleware('unit:simpan_pinjam');
+        Route::get('anggota/perbaikan-nik', App\Livewire\MasterData\Anggota\PerbaikanNik::class)->name('anggota.perbaikan-nik')->middleware('unit:simpan_pinjam');
 
         // Unit Usaha CRUD
-        Route::get('unit-usaha/create', App\Livewire\MasterData\UnitUsaha\Create::class)->name('unit-usaha.create');
-        Route::get('unit-usaha/{id}/edit', App\Livewire\MasterData\UnitUsaha\Edit::class)->name('unit-usaha.edit');
+        Route::get('unit-usaha/create', App\Livewire\MasterData\UnitUsaha\Create::class)->name('unit-usaha.create')->middleware('unit:semua');
+        Route::get('unit-usaha/{id}/edit', App\Livewire\MasterData\UnitUsaha\Edit::class)->name('unit-usaha.edit')->middleware('unit:semua');
 
         // Pinjaman CRUD
-        Route::get('pinjaman/create', Create::class)->name('pinjaman.create');
-        Route::get('pinjaman/{pinjaman}/edit', Edit::class)->name('pinjaman.edit');
+        Route::get('pinjaman/create', Create::class)->name('pinjaman.create')->middleware('unit:simpan_pinjam');
+        Route::get('pinjaman/{pinjaman}/edit', Edit::class)->name('pinjaman.edit')->middleware('unit:simpan_pinjam');
 
         // Angsuran CRUD
-        Route::get('angsuran/create', App\Livewire\Angsuran\Create::class)->name('angsuran.create');
+        Route::get('angsuran/create', App\Livewire\Angsuran\Create::class)->name('angsuran.create')->middleware('unit:simpan_pinjam');
 
         // Kas Harian CRUD
-        Route::get('kas/create', App\Livewire\Kas\Create::class)->name('kas.create');
-        Route::get('kas/{id}/edit', App\Livewire\Kas\Edit::class)->name('kas.edit');
-        Route::get('kas/saldo-awal', SaldoAwal::class)->name('kas.saldo-awal');
-        Route::get('periode/tutup-tahun', TutupTahun::class)->name('periode.tutup-tahun');
-        Route::get('periode/alokasi-shu', App\Livewire\Periode\AlokasiShu::class)->name('periode.alokasi-shu');
+        Route::get('kas/create', App\Livewire\Kas\Create::class)->name('kas.create')->middleware('unit:unit');
+        Route::get('kas/{id}/edit', App\Livewire\Kas\Edit::class)->name('kas.edit')->middleware('unit:unit');
+        Route::get('kas/saldo-awal', SaldoAwal::class)->name('kas.saldo-awal')->middleware('unit:unit');
+        Route::get('periode/tutup-tahun', TutupTahun::class)->name('periode.tutup-tahun')->middleware('unit:unit');
+        Route::get('periode/alokasi-shu', App\Livewire\Periode\AlokasiShu::class)->name('periode.alokasi-shu')->middleware('unit:semua');
 
         // Buku Memorial CRUD
-        Route::get('memorial/create', App\Livewire\Memorial\Create::class)->name('memorial.create');
-        Route::get('memorial/{id}/edit', App\Livewire\Memorial\Edit::class)->name('memorial.edit');
+        Route::get('memorial/create', App\Livewire\Memorial\Create::class)->name('memorial.create')->middleware('unit:unit');
+        Route::get('memorial/{id}/edit', App\Livewire\Memorial\Edit::class)->name('memorial.edit')->middleware('unit:unit');
 
         // Impor data historis dari Excel UEK-SP lama
-        Route::get('impor-historis', App\Livewire\MasterData\ImportHistoris\Index::class)->name('impor-historis.index');
+        Route::get('impor-historis', App\Livewire\MasterData\ImportHistoris\Index::class)->name('impor-historis.index')->middleware('unit:simpan_pinjam');
     });
 });

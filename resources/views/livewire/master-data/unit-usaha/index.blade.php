@@ -108,6 +108,7 @@
                             </td>
                             <td class="px-4 py-3 text-sm">
                                 <div class="font-medium">{{ $item->nama_unit }}</div>
+                                <div class="text-xs" style="color: {{ $item->warna() }}">{{ $item->labelJenis() }}</div>
                             </td>
                             <td class="px-4 py-3 text-sm">
                                 <flux:badge :variant="$item->status === 'aktif' ? 'success' : 'danger'">

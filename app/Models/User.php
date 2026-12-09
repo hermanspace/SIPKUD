@@ -46,6 +46,7 @@ class User extends Authenticatable
         'role',
         'kecamatan_id',
         'desa_id',
+        'unit_usaha_id',
     ];
 
     /**
@@ -110,6 +111,7 @@ class User extends Authenticatable
         'admin_kabupaten' => 'Admin Kabupaten',
         'admin_kecamatan' => 'Admin Kecamatan',
         'admin_desa' => 'Admin Desa',
+        'admin_unit' => 'Admin Unit',
         'executive_view' => 'Executive View',
     ];
 
@@ -153,6 +155,36 @@ class User extends Authenticatable
     public function isAdminDesa(): bool
     {
         return $this->role === 'admin_desa';
+    }
+
+    /**
+     * Admin Unit: mengelola satu unit usaha di desanya saja.
+     */
+    public function isAdminUnit(): bool
+    {
+        return $this->role === 'admin_unit';
+    }
+
+    /**
+     * Operator desa: boleh menginput transaksi desa (Admin Desa untuk semua
+     * unit, Admin Unit untuk unitnya saja).
+     */
+    public function isOperatorDesa(): bool
+    {
+        return $this->isAdminDesa() || $this->isAdminUnit();
+    }
+
+    /**
+     * Pengguna tingkat desa memakai konteks unit aktif (layar pilih unit).
+     */
+    public function pakaiKonteksUnit(): bool
+    {
+        return ($this->isAdminDesa() || $this->isAdminUnit()) && (bool) $this->desa_id;
+    }
+
+    public function unitUsaha(): BelongsTo
+    {
+        return $this->belongsTo(UnitUsaha::class);
     }
 
     /**

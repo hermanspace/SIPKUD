@@ -136,6 +136,38 @@
 
                 
             @else
+                @php
+                    $unitAktif = \App\Support\UnitAktif::get();
+                    $diBumdes = \App\Support\UnitAktif::isBumdes();
+                @endphp
+                @if(auth()->user()->pakaiKonteksUnit())
+                    <a href="{{ route('pilih-unit') }}" class="mx-2 mb-1 flex items-center gap-3 rounded-lg border border-zinc-200 px-3 py-2 hover:border-amber-400 dark:border-zinc-700" title="Ganti unit">
+                        <span class="size-3 shrink-0 rotate-45" style="background: {{ $diBumdes ? '#0b3d2c' : ($unitAktif?->warna() ?? '#5b6170') }}; outline: 2px solid #f6d77a; outline-offset: 1px;"></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate text-sm font-semibold">{{ $diBumdes ? 'BUMDes (semua unit)' : ($unitAktif?->nama_unit ?? 'Pilih unit') }}</span>
+                            <span class="block text-xs text-zinc-500">Ganti unit</span>
+                        </span>
+                    </a>
+                @endif
+
+                @if($diBumdes)
+                    <flux:navlist variant="outline">
+                        <flux:navlist.group :heading="__('BUMDes')" class="grid">
+                            <flux:navlist.item icon="briefcase" :href="route('unit-usaha.index')" :current="request()->routeIs('unit-usaha.*')" wire:navigate>{{ __('Unit Usaha') }}</flux:navlist.item>
+                            <flux:navlist.item icon="chart-pie" :href="route('periode.alokasi-shu')" :current="request()->routeIs('periode.alokasi-shu')" wire:navigate>{{ __('Alokasi SHU') }}</flux:navlist.item>
+                            <flux:navlist.item icon="chart-pie" :href="route('akun.index')" :current="request()->routeIs('akun.*')" wire:navigate>{{ __('Akun (COA)') }}</flux:navlist.item>
+                        </flux:navlist.group>
+                    </flux:navlist>
+                    <flux:navlist variant="outline">
+                        <flux:navlist.group :heading="__('Laporan Gabungan')" class="grid">
+                            <flux:navlist.item icon="scale" :href="route('laporan.neraca-saldo')" :current="request()->routeIs('laporan.neraca-saldo')" wire:navigate>{{ __('Neraca Saldo') }}</flux:navlist.item>
+                            <flux:navlist.item icon="presentation-chart-line" :href="route('laporan.laba-rugi')" :current="request()->routeIs('laporan.laba-rugi')" wire:navigate>{{ __('Laba Rugi') }}</flux:navlist.item>
+                            <flux:navlist.item icon="clipboard-document-list" :href="route('laporan.neraca')" :current="request()->routeIs('laporan.neraca')" wire:navigate>{{ __('Neraca') }}</flux:navlist.item>
+                            <flux:navlist.item icon="arrows-right-left" :href="route('laporan.arus-kas')" :current="request()->routeIs('laporan.arus-kas')" wire:navigate>{{ __('Arus Kas') }}</flux:navlist.item>
+                            <flux:navlist.item icon="scale" :href="route('laporan.perubahan-ekuitas')" :current="request()->routeIs('laporan.perubahan-ekuitas')" wire:navigate>{{ __('Perubahan Ekuitas') }}</flux:navlist.item>
+                        </flux:navlist.group>
+                    </flux:navlist>
+                @else
                 <flux:navlist variant="outline">
                     <flux:navlist.group :heading="__('Master Data')" class="grid">
                         <flux:navlist.item icon="user-group" :href="route('kelompok.index')" :current="request()->routeIs('kelompok.*')" wire:navigate>{{ __('Kelompok') }}</flux:navlist.item>
@@ -189,7 +221,8 @@
                     </flux:navlist.group>
                 </flux:navlist>
 
-                
+                @endif
+
             @endif
 
             <flux:spacer />

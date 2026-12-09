@@ -275,6 +275,7 @@ class ImportHistorisService
                 // lewat satu jurnal memorial saldo awal di bawah.
                 $pinjaman = Pinjaman::createQuietly([
                     'desa_id' => $desaId,
+                    'unit_usaha_id' => $unitUsahaId,
                     'anggota_id' => $anggota->id,
                     'sektor_usaha_id' => $sektorId,
                     'nomor_pinjaman' => sprintf('IMP/%d/%d', $desaId, $row['no_sppk']),

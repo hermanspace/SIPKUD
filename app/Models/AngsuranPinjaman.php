@@ -84,10 +84,9 @@ class AngsuranPinjaman extends Model
                 return;
             }
 
-            // Get unit usaha USP
-            $unitUsaha = UnitUsaha::where('desa_id', $pinjaman->desa_id)
-                ->where('kode_unit', 'USP')
-                ->first();
+            // Unit pinjaman (selalu unit simpan pinjam desanya)
+            $unitUsaha = $pinjaman->unitUsaha
+                ?? UnitUsaha::simpanPinjamUntuk($pinjaman->desa_id);
 
             // Create TransaksiKas
             $transaksiKas = TransaksiKas::create([

@@ -33,6 +33,16 @@
             </div>
 
             <div>
+                <flux:select wire:model="jenis_unit" label="Jenis Unit" required>
+                    <option value="">Pilih jenis unit</option>
+                    @foreach(\App\Models\UnitUsaha::JENIS as $kode => $j)
+                        <option value="{{ $kode }}">{{ $j['label'] }}{{ $j['tersedia'] ? '' : ' (modul segera hadir)' }}</option>
+                    @endforeach
+                </flux:select>
+                <flux:error name="jenis_unit" />
+            </div>
+
+            <div>
                 <flux:select wire:model="status" label="Status" required>
                     <option value="aktif">Aktif</option>
                     <option value="nonaktif">Nonaktif</option>

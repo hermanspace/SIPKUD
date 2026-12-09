@@ -20,6 +20,8 @@ class Edit extends Component
 
     public $status;
 
+    public $jenis_unit;
+
     public function mount($id): void
     {
         $user = Auth::user();
@@ -40,6 +42,7 @@ class Edit extends Component
         $this->nama_unit = $this->unitUsaha->nama_unit;
         $this->deskripsi = $this->unitUsaha->deskripsi;
         $this->status = $this->unitUsaha->status;
+        $this->jenis_unit = $this->unitUsaha->jenis_unit ?? '';
     }
 
     public function update(): void
@@ -65,7 +68,23 @@ class Edit extends Component
             'nama_unit' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
             'status' => 'required|in:aktif,nonaktif',
-        ]);
+            'jenis_unit' => 'required|in:'.implode(',', array_keys(UnitUsaha::JENIS)),
+        ], ['jenis_unit.required' => 'Jenis unit harus dipilih']);
+
+        if ($this->jenis_unit === UnitUsaha::JENIS_SIMPAN_PINJAM
+            && UnitUsaha::where('desa_id', $this->unitUsaha->desa_id)->where('jenis_unit', UnitUsaha::JENIS_SIMPAN_PINJAM)
+                ->where('id', '!=', $this->unitUsaha->id)->exists()) {
+            $this->addError('jenis_unit', 'Desa ini sudah memiliki unit simpan pinjam.');
+
+            return;
+        }
+
+        if ($this->unitUsaha->isSimpanPinjam() && $this->jenis_unit !== UnitUsaha::JENIS_SIMPAN_PINJAM
+            && \App\Models\Pinjaman::withoutGlobalScopes()->where('unit_usaha_id', $this->unitUsaha->id)->exists()) {
+            $this->addError('jenis_unit', 'Unit ini memiliki data pinjaman, jenisnya tidak dapat diubah.');
+
+            return;
+        }
 
         // Cek duplikasi kode unit (kecuali diri sendiri)
         $exists = UnitUsaha::where('desa_id', $this->unitUsaha->desa_id)
@@ -80,6 +99,7 @@ class Edit extends Component
         }
 
         $this->unitUsaha->update([
+            'jenis_unit' => $this->jenis_unit,
             'kode_unit' => $this->kode_unit,
             'nama_unit' => $this->nama_unit,
             'deskripsi' => $this->deskripsi,

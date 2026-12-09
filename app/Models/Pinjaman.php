@@ -28,6 +28,7 @@ class Pinjaman extends Model
 
     protected $fillable = [
         'desa_id',
+        'unit_usaha_id',
         'anggota_id',
         'sektor_usaha_id',
         'nomor_pinjaman',
@@ -90,6 +91,13 @@ class Pinjaman extends Model
     {
         parent::boot();
 
+        // Pinjaman selalu milik unit simpan pinjam desanya.
+        static::creating(function (Pinjaman $pinjaman) {
+            if (! $pinjaman->unit_usaha_id) {
+                $pinjaman->unit_usaha_id = UnitUsaha::simpanPinjamUntuk($pinjaman->desa_id)->id;
+            }
+        });
+
         // Otomatis buat transaksi kas keluar dan jurnal saat pinjaman dibuat
         static::created(function (Pinjaman $pinjaman) {
             $pinjaman->load('anggota');
@@ -109,10 +117,7 @@ class Pinjaman extends Model
                 return;
             }
 
-            // Get unit usaha USP
-            $unitUsaha = UnitUsaha::where('desa_id', $pinjaman->desa_id)
-                ->where('kode_unit', 'USP')
-                ->first();
+            $unitUsaha = $pinjaman->unitUsaha;
 
             // Create TransaksiKas
             $transaksiKas = TransaksiKas::create([
@@ -260,5 +265,10 @@ class Pinjaman extends Model
             $tunggakan >= $batas['kurang_lancar'] => 'kurang_lancar',
             default => 'lancar',
         };
+    }
+
+    public function unitUsaha(): BelongsTo
+    {
+        return $this->belongsTo(UnitUsaha::class)->withoutGlobalScopes();
     }
 }

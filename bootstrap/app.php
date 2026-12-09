@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'tenant' => TenantMiddleware::class,
+            'unit' => \App\Http\Middleware\PastikanUnit::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

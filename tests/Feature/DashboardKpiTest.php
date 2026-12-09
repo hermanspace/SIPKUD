@@ -26,7 +26,12 @@ it('menampilkan KPI keuangan di dashboard admin kecamatan', function () {
 it('menampilkan KPI keuangan di dashboard admin desa dan executive view', function () {
     $desa = Desa::factory()->create();
 
+    // Admin Desa memilih unit dulu sebelum dashboard.
     $this->actingAs(User::factory()->adminDesa($desa->id, $desa->kecamatan_id)->create())
+        ->get(route('dashboard'))
+        ->assertRedirect(route('pilih-unit'));
+
+    $this->withSession(['sipkud.unit_aktif' => App\Models\UnitUsaha::simpanPinjamUntuk($desa->id)->id])
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Ringkasan Keuangan');
