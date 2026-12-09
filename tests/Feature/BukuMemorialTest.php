@@ -14,7 +14,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     $this->desa = Desa::factory()->create();
     $this->admin = User::factory()->adminDesa($this->desa->id, $this->desa->kecamatan_id)->create();
-    $this->unit = UnitUsaha::factory()->create(['desa_id' => $this->desa->id]);
+    $this->unit = UnitUsaha::factory()->create(['desa_id' => $this->desa->id, 'jenis_unit' => 'simpan_pinjam']);
     $this->piutang = Akun::factory()->create(['kode_akun' => '1-12-001', 'nama_akun' => 'Piutang', 'tipe_akun' => 'aset']);
     $this->modal = Akun::factory()->create(['kode_akun' => '3-10-001', 'nama_akun' => 'Modal', 'tipe_akun' => 'ekuitas']);
     $this->actingAs($this->admin);

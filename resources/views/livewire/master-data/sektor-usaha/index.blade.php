@@ -26,7 +26,7 @@
             </div>
         </div>
 
-        @if(auth()->user()->isAdminDesa())
+        @if(auth()->user()->isOperatorDesa())
             <div class="mb-6 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
                 <flux:heading size="sm" class="mb-3">Tambah Sektor Usaha Baru</flux:heading>
                 <form wire:submit="save" class="flex flex-wrap items-end gap-3">
@@ -49,7 +49,7 @@
                         @endif
                         <th class="px-4 py-3 text-left text-sm font-semibold">Digunakan (Pinjaman)</th>
                         <th class="px-4 py-3 text-left text-sm font-semibold">Status</th>
-                        @if(auth()->user()->isAdminDesa())
+                        @if(auth()->user()->isOperatorDesa())
                             <th class="px-4 py-3 text-right text-sm font-semibold">Aksi</th>
                         @endif
                     </tr>
@@ -67,7 +67,7 @@
                             <td class="px-4 py-3 text-sm">
                                 <flux:badge :variant="$item->status === 'aktif' ? 'success' : 'danger'">{{ ucfirst($item->status) }}</flux:badge>
                             </td>
-                            @if(auth()->user()->isAdminDesa())
+                            @if(auth()->user()->isOperatorDesa())
                                 <td class="px-4 py-3 text-right">
                                     <flux:button
                                         wire:click="delete({{ $item->id }})"
@@ -84,7 +84,7 @@
                     @empty
                         <tr>
                             <td colspan="{{ $desa->isNotEmpty() ? 7 : 5 }}" class="px-4 py-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
-                                Belum ada sektor usaha. @if(auth()->user()->isAdminDesa()) Tambah dari form di atas atau saat membuat pinjaman. @endif
+                                Belum ada sektor usaha. @if(auth()->user()->isOperatorDesa()) Tambah dari form di atas atau saat membuat pinjaman. @endif
                             </td>
                         </tr>
                     @endforelse

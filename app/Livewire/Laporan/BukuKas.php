@@ -7,6 +7,7 @@ use App\Models\Desa;
 use App\Models\Kecamatan;
 use App\Models\TransaksiKas;
 use App\Services\SaldoKasService;
+use App\Support\UnitAktif;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -52,7 +53,7 @@ class BukuKas extends Component
         if ($user->isAdminKecamatan() && ! $this->kecamatan_id) {
             $this->kecamatan_id = $user->kecamatan_id;
         }
-        if ($user->isAdminDesa()) {
+        if ($user->isOperatorDesa()) {
             $this->kecamatan_id = $user->desa->kecamatan_id ?? null;
             $this->desa_id = $user->desa_id;
         }
@@ -203,11 +204,12 @@ class BukuKas extends Component
             ->whereIn('jenis_transaksi', ['masuk', 'keluar'])
             ->whereDate('tanggal_transaksi', '>=', $mulai->toDateString())
             ->whereDate('tanggal_transaksi', '<=', $akhir->toDateString())
+            ->tap(fn ($q) => UnitAktif::terapkan($q))
             ->orderBy('tanggal_transaksi')
             ->orderBy('id')
             ->get();
 
-        $ringkasan = app(SaldoKasService::class)->ringkasan($desaIds, $mulai, $akhir);
+        $ringkasan = app(SaldoKasService::class)->ringkasan($desaIds, $mulai, $akhir, UnitAktif::id());
         $saldoAwal = $ringkasan['saldo_awal'];
 
         // Hitung saldo berjalan

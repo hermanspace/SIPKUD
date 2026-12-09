@@ -69,7 +69,7 @@
                     <option value="nonaktif">Nonaktif</option>
                 </flux:select>
             </div>
-            @if(auth()->user()->isAdminDesa())
+            @if(auth()->user()->isOperatorDesa())
                 <div class="flex flex-wrap gap-2">
                     <flux:button wire:navigate href="{{ route('anggota.perbaikan-nik') }}" icon="identification">
                         Perbaikan NIK
@@ -159,7 +159,7 @@
                                 </flux:badge>
                             </td>
                             <td class="px-2 py-2 text-right">
-                                @if(auth()->user()->isAdminDesa())
+                                @if(auth()->user()->isOperatorDesa())
                                     <div class="flex items-center justify-end gap-1">
                                         <flux:button 
                                             wire:navigate

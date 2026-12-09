@@ -6,6 +6,7 @@ use App\Models\TransaksiKas;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
 use App\Services\SaldoKasService;
+use App\Support\UnitAktif;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -73,6 +74,7 @@ class Index extends Component
             ->with(['unitUsaha', 'akunKas', 'akunLawan', 'jurnal'])
             ->where('desa_id', $this->selectedDesaId)
             ->whereIn('jenis_transaksi', ['masuk', 'keluar']);
+        UnitAktif::terapkan($query);
 
         // Filter tanggal
         if ($this->tanggal_dari) {
@@ -105,7 +107,7 @@ class Index extends Component
         $mulai = $this->tanggal_dari ? Carbon::parse($this->tanggal_dari) : Carbon::create(1900, 1, 1);
         $akhir = $this->tanggal_sampai ? Carbon::parse($this->tanggal_sampai) : now();
         $ringkasan = app(SaldoKasService::class)->ringkasan(
-            [$this->selectedDesaId], $mulai, $akhir, $this->unit_usaha_id ? (int) $this->unit_usaha_id : null
+            [$this->selectedDesaId], $mulai, $akhir, UnitAktif::id() ?? ($this->unit_usaha_id ? (int) $this->unit_usaha_id : null)
         );
 
         return view('livewire.kas.index', [
@@ -122,7 +124,7 @@ class Index extends Component
         $user = Auth::user();
 
         // Hanya Super Admin dan Admin Desa yang boleh hapus
-        if (! $user->isSuperAdmin() && ! $user->isAdminDesa()) {
+        if (! $user->isSuperAdmin() && ! $user->isOperatorDesa()) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk menghapus transaksi kas.');
 
             return;

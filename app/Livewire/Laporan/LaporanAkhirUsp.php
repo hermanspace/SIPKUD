@@ -51,7 +51,7 @@ class LaporanAkhirUsp extends Component
         if ($user->isAdminKecamatan() && ! $this->kecamatan_id) {
             $this->kecamatan_id = $user->kecamatan_id;
         }
-        if ($user->isAdminDesa()) {
+        if ($user->isOperatorDesa()) {
             $this->kecamatan_id = $user->desa->kecamatan_id ?? null;
             $this->desa_id = $user->desa_id;
         }
@@ -167,7 +167,7 @@ class LaporanAkhirUsp extends Component
             $angsuranQuery->join('desa', 'pinjaman.desa_id', '=', 'desa.id')
                 ->where('desa.kecamatan_id', $user->kecamatan_id);
             $pinjamanQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $user->kecamatan_id));
-        } elseif ($user->isAdminDesa()) {
+        } elseif ($user->isOperatorDesa()) {
             $angsuranQuery->where('pinjaman.desa_id', $user->desa_id);
             $pinjamanQuery->where('desa_id', $user->desa_id);
         }
@@ -194,7 +194,7 @@ class LaporanAkhirUsp extends Component
             $desaIds = Desa::where('kecamatan_id', $this->kecamatan_id)->pluck('id')->all();
         } elseif ($user->isAdminKecamatan()) {
             $desaIds = Desa::where('kecamatan_id', $user->kecamatan_id)->pluck('id')->all();
-        } elseif ($user->isAdminDesa()) {
+        } elseif ($user->isOperatorDesa()) {
             $desaIds = [$user->desa_id];
         }
 
@@ -242,7 +242,7 @@ class LaporanAkhirUsp extends Component
             $pinjamanTersalurkanQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $this->kecamatan_id));
         } elseif ($user->isAdminKecamatan()) {
             $pinjamanTersalurkanQuery->whereHas('desa', fn ($q) => $q->where('kecamatan_id', $user->kecamatan_id));
-        } elseif ($user->isAdminDesa()) {
+        } elseif ($user->isOperatorDesa()) {
             $pinjamanTersalurkanQuery->where('desa_id', $user->desa_id);
         }
 

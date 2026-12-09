@@ -142,7 +142,7 @@
                                         </flux:button>
                                     @endif
 
-                                    @if(auth()->user()->isAdminDesa())
+                                    @if(auth()->user()->isOperatorDesa())
                                         @if($periode['status'] === 'open')
                                             <flux:button 
                                                 wire:click="recalculate('{{ $periode['periode'] }}')"

@@ -5,6 +5,7 @@ namespace App\Livewire\Memorial;
 use App\Models\Akun;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
+use App\Support\UnitAktif;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +31,7 @@ class Create extends Component
         Gate::authorize('admin_desa');
 
         $this->tanggal_transaksi = now()->format('Y-m-d');
+        $this->unit_usaha_id = UnitAktif::id();
 
         // Inisialisasi dengan 2 baris kosong (minimal)
         $this->details = [
@@ -100,7 +102,7 @@ class Create extends Component
 
             $accountingService->createJurnal([
                 'desa_id' => $user->desa_id,
-                'unit_usaha_id' => $this->unit_usaha_id,
+                'unit_usaha_id' => UnitAktif::id() ?? $this->unit_usaha_id,
                 'tanggal_transaksi' => $this->tanggal_transaksi,
                 'jenis_jurnal' => 'memorial',
                 'keterangan' => $this->keterangan,

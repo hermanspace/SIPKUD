@@ -20,7 +20,7 @@
                             </svg>
                             Export PDF
                         </button>
-                        @if(auth()->user()->isAdminDesa())
+                        @if(auth()->user()->isOperatorDesa())
                             <a href="{{ route('kas.saldo-awal') }}" 
                                wire:navigate
                                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors">
@@ -31,7 +31,7 @@
                 </div>
 
                 <!-- Alert jika belum ada saldo awal (khusus Admin Desa) -->
-                @if(auth()->user()->isAdminDesa() && !$saldoAwalManual)
+                @if(auth()->user()->isOperatorDesa() && !$saldoAwalManual)
                     <div class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                         <div class="flex items-start">
                             <svg class="w-5 h-5 text-yellow-500 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">

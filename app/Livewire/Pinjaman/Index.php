@@ -8,6 +8,7 @@ use App\Models\Jurnal;
 use App\Models\Kecamatan;
 use App\Models\Pinjaman;
 use App\Models\TransaksiKas;
+use App\Support\UnitAktif;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -68,7 +69,7 @@ class Index extends Component
     {
         // Hanya Admin Desa yang bisa menghapus pinjaman
         $user = Auth::user();
-        if (! $user || ! $user->isAdminDesa()) {
+        if (! $user || ! $user->isOperatorDesa()) {
             abort(403, 'Anda tidak memiliki izin untuk menghapus pinjaman.');
         }
 
@@ -184,7 +185,7 @@ class Index extends Component
 
     protected function getPinjamanQuery()
     {
-        return Pinjaman::with(['anggota', 'sektorUsaha', 'desa.kecamatan'])
+        return UnitAktif::terapkan(Pinjaman::with(['anggota', 'sektorUsaha', 'desa.kecamatan']))
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->whereLike('nomor_pinjaman', '%'.$this->search.'%')
@@ -212,7 +213,7 @@ class Index extends Component
     {
         $user = Auth::user();
 
-        $query = Pinjaman::with(['anggota', 'sektorUsaha', 'desa.kecamatan'])
+        $query = UnitAktif::terapkan(Pinjaman::with(['anggota', 'sektorUsaha', 'desa.kecamatan']))
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->whereLike('nomor_pinjaman', '%'.$this->search.'%')

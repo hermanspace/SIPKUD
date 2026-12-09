@@ -70,12 +70,14 @@
                     </div>
                 </div>
                 @endif
+                @unless(\App\Support\UnitAktif::id())
                 <flux:select wire:model.live="unit_usaha_id" class="w-full sm:w-48">
                     <option value="">Semua Unit</option>
                     @foreach($units as $unit)
                         <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
                     @endforeach
                 </flux:select>
+                @endunless
                 <flux:select wire:model.live="jenis_transaksi" class="w-full sm:w-48">
                     <option value="">Semua Jenis</option>
                     <option value="masuk">Kas Masuk</option>
@@ -94,7 +96,7 @@
                     class="w-full sm:w-40"
                 />
             </div>
-            @if(auth()->user()->isAdminDesa())
+            @if(auth()->user()->isOperatorDesa())
                 <div class="flex flex-wrap gap-2">
                     <flux:button wire:navigate href="{{ route('angsuran.create', ['kembali' => 'kas']) }}" icon="banknotes">
                         Bayar Angsuran
@@ -133,7 +135,7 @@
                     <p class="text-lg font-bold">Rp {{ number_format($ringkasan['saldo_akhir'], 0, ',', '.') }}</p>
                 </div>
             </div>
-            @if(! $adaSaldoAwalManual && auth()->user()->isAdminDesa())
+            @if(! $adaSaldoAwalManual && auth()->user()->isOperatorDesa())
                 <div class="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
                     Saldo awal kas belum diisi. Isi sekali di menu <a href="{{ route('kas.saldo-awal') }}" class="underline" wire:navigate>Saldo Awal</a>
                     (saldo kas saat mulai memakai SIPKUD); bulan-bulan berikutnya dihitung otomatis.
@@ -176,7 +178,7 @@
                                 Rp {{ number_format($item->jumlah, 0, ',', '.') }}
                             </td>
                             <td class="px-4 py-3 text-right">
-                                @if(auth()->user()->isAdminDesa())
+                                @if(auth()->user()->isOperatorDesa())
                                     <div class="flex items-center justify-end gap-2">
                                         <flux:button 
                                             wire:navigate

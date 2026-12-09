@@ -177,12 +177,16 @@
 
             <flux:heading size="sm">Pengaturan pembukuan saldo awal</flux:heading>
             <div class="grid gap-4 sm:grid-cols-3">
+                @if(\App\Support\UnitAktif::id())
+                    @include('partials.unit-aktif-field')
+                @else
                 <div>
                     <flux:select wire:model="unit_usaha_id" label="Unit Usaha">
                         @foreach($units as $u)<option value="{{ $u->id }}">{{ $u->nama_unit }}</option>@endforeach
                     </flux:select>
                     <flux:error name="unit_usaha_id" />
                 </div>
+                @endif
                 <div>
                     <flux:select wire:model="akun_piutang_id" label="Akun Piutang (Debit)">
                         @foreach($akunAset as $a)<option value="{{ $a->id }}">{{ $a->kode_akun }} - {{ $a->nama_akun }}</option>@endforeach

@@ -6,6 +6,7 @@ use App\Models\TransaksiKas;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
 use App\Support\AkunKas;
+use App\Support\UnitAktif;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -35,6 +36,7 @@ class Create extends Component
         Gate::authorize('admin_desa');
 
         $this->tanggal_transaksi = now()->format('Y-m-d');
+        $this->unit_usaha_id = UnitAktif::id();
     }
 
     public function updatedJenisTransaksi(): void
@@ -48,6 +50,11 @@ class Create extends Component
     public function save(AccountingService $accountingService): void
     {
         Gate::authorize('admin_desa');
+
+        // Dalam konteks unit, transaksi selalu milik unit aktif.
+        if (UnitAktif::id()) {
+            $this->unit_usaha_id = UnitAktif::id();
+        }
 
         $this->validate([
             'tanggal_transaksi' => 'required|date',

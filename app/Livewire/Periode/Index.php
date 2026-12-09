@@ -47,7 +47,7 @@ class Index extends Component
         $user = Auth::user();
 
         // Hanya Admin Desa yang boleh close
-        if (! $user->isAdminDesa()) {
+        if (! $user->isOperatorDesa()) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk menutup periode.');
 
             return;
@@ -72,7 +72,7 @@ class Index extends Component
         $user = Auth::user();
 
         // Hanya Admin Desa yang boleh reopen
-        if (! $user->isAdminDesa()) {
+        if (! $user->isOperatorDesa()) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk membuka kembali periode.');
 
             return;
@@ -97,7 +97,7 @@ class Index extends Component
         $user = Auth::user();
 
         // Hanya Admin Desa yang boleh recalculate
-        if (! $user->isAdminDesa()) {
+        if (! $user->isOperatorDesa()) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk recalculate periode.');
 
             return;

@@ -44,7 +44,7 @@
                     <option value="nonaktif">Nonaktif</option>
                 </flux:select>
             </div>
-            @if(auth()->user()->isAdminDesa())
+            @if(auth()->user()->isOperatorDesa())
                 <flux:button 
                     wire:navigate 
                     href="{{ route('kelompok.create') }}" 
@@ -100,7 +100,7 @@
                                 </flux:badge>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                @if(auth()->user()->isAdminDesa())
+                                @if(auth()->user()->isOperatorDesa())
                                     <div class="flex items-center justify-end gap-2">
                                         <flux:button 
                                             wire:navigate

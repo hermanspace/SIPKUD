@@ -50,7 +50,13 @@ class AppServiceProvider extends ServiceProvider
             return $user->isAdminKecamatan() || $user->hasKabupatenScope();
         });
 
+        // Operator desa: Admin Desa (semua unit) dan Admin Unit (unitnya saja)
         Gate::define('admin_desa', function ($user) {
+            return $user->isOperatorDesa();
+        });
+
+        // Pengelolaan tingkat BUMDes (unit usaha, admin unit, alokasi SHU): Admin Desa saja
+        Gate::define('kelola_bumdes', function ($user) {
             return $user->isAdminDesa();
         });
 
@@ -61,7 +67,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Gate untuk read-only access - admin kecamatan bisa melihat data di kecamatannya
         Gate::define('view_desa_data', function ($user) {
-            return $user->isAdminDesa() || $user->isAdminKecamatan() || $user->hasKabupatenScope();
+            return $user->isOperatorDesa() || $user->isAdminKecamatan() || $user->hasKabupatenScope();
         });
 
         // Share pengaturan globally to all views

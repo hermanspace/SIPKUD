@@ -63,7 +63,7 @@
                     <option value="lunas">Lunas</option>
                 </flux:select>
             </div>
-            @if(auth()->user()->isAdminDesa())
+            @if(auth()->user()->isOperatorDesa())
                 <flux:button 
                     wire:navigate 
                     href="{{ route('pinjaman.create') }}" 
@@ -137,7 +137,7 @@
                                 </flux:badge>
                             </td>
                             <td class="px-2 py-2 text-right">
-                                @if(auth()->user()->isAdminDesa())
+                                @if(auth()->user()->isOperatorDesa())
                                     <div class="flex items-center justify-end gap-1">
                                         <flux:button 
                                             wire:navigate

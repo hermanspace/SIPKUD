@@ -173,7 +173,6 @@
                         <flux:navlist.item icon="user-group" :href="route('kelompok.index')" :current="request()->routeIs('kelompok.*')" wire:navigate>{{ __('Kelompok') }}</flux:navlist.item>
                         <flux:navlist.item icon="user" :href="route('anggota.index')" :current="request()->routeIs('anggota.*')" wire:navigate>{{ __('Anggota') }}</flux:navlist.item>
                         <flux:navlist.item icon="chart-pie" :href="route('akun.index')" :current="request()->routeIs('akun.*')" wire:navigate>{{ __('Akun (COA)') }}</flux:navlist.item>
-                        <flux:navlist.item icon="briefcase" :href="route('unit-usaha.index')" :current="request()->routeIs('unit-usaha.*')" wire:navigate>{{ __('Unit Usaha') }}</flux:navlist.item>
                         <flux:navlist.item icon="computer-desktop" :href="route('aset-tetap.index')" :current="request()->routeIs('aset-tetap.*')" wire:navigate>{{ __('Aset Tetap') }}</flux:navlist.item>
                         <flux:navlist.item icon="building-storefront" :href="route('sektor-usaha.index')" :current="request()->routeIs('sektor-usaha.*')" wire:navigate>{{ __('Sektor Usaha') }}</flux:navlist.item>
                         <flux:navlist.item icon="arrow-up-tray" :href="route('impor-historis.index')" :current="request()->routeIs('impor-historis.*')" wire:navigate>{{ __('Impor Data Historis') }}</flux:navlist.item>
@@ -214,8 +213,10 @@
                 <flux:navlist variant="outline">
                     <flux:navlist.group :heading="__('Periode Akuntansi')" class="grid">
                         <flux:navlist.item icon="calendar" :href="route('periode.index')" :current="request()->routeIs('periode.index') || request()->routeIs('periode.show')" wire:navigate>{{ __('Manajemen Periode') }}</flux:navlist.item>
-                        @can('admin_desa')
+                        @can('kelola_bumdes')
                             <flux:navlist.item icon="chart-pie" :href="route('periode.alokasi-shu')" :current="request()->routeIs('periode.alokasi-shu')" wire:navigate>{{ __('Alokasi SHU') }}</flux:navlist.item>
+                        @endcan
+                        @can('admin_desa')
                             <flux:navlist.item icon="lock-closed" :href="route('periode.tutup-tahun')" :current="request()->routeIs('periode.tutup-tahun')" wire:navigate>{{ __('Tutup Tahun') }}</flux:navlist.item>
                         @endcan
                     </flux:navlist.group>

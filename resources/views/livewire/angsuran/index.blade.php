@@ -64,7 +64,7 @@
                     @endforeach
                 </flux:select>
             </div>
-            @if(auth()->user()->isAdminDesa())
+            @if(auth()->user()->isOperatorDesa())
                 <flux:button 
                     wire:navigate 
                     href="{{ route('angsuran.create') }}" 
@@ -139,7 +139,7 @@
                                 <flux:button :href="route('angsuran.kwitansi', $item->id)" target="_blank" variant="ghost" size="sm" class="!p-1" title="Cetak kwitansi">
                                     <flux:icon.printer class="size-3.5" />
                                 </flux:button>
-                                @if(auth()->user()->isAdminDesa())
+                                @if(auth()->user()->isOperatorDesa())
                                     <flux:button 
                                         wire:click="delete({{ $item->id }})"
                                         wire:confirm="Apakah Anda yakin ingin menghapus angsuran ini?"

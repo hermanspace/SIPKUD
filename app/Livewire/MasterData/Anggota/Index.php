@@ -257,7 +257,7 @@ class Index extends Component
     {
         // Hanya Admin Desa yang bisa menghapus anggota
         $user = Auth::user();
-        if (! $user || ! $user->isAdminDesa()) {
+        if (! $user || ! $user->isOperatorDesa()) {
             abort(403, 'Anda tidak memiliki izin untuk menghapus anggota.');
         }
 

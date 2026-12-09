@@ -138,6 +138,9 @@
                         </div>
 
                         <!-- Unit Usaha -->
+                        @if(\App\Support\UnitAktif::id())
+                            @include('partials.unit-aktif-field')
+                        @else
                         <div>
                             <label for="unit_usaha_id" class="block text-sm font-medium text-gray-700 mb-2">
                                 Unit Usaha <span class="text-gray-400">(Opsional)</span>
@@ -156,6 +159,8 @@
                                 Pilih unit usaha jika saldo awal khusus untuk unit tertentu
                             </p>
                         </div>
+
+                        @endif
 
                         <!-- Keterangan -->
                         <div>

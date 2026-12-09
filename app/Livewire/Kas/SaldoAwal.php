@@ -6,6 +6,7 @@ use App\Models\Akun;
 use App\Models\TransaksiKas;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
+use App\Support\UnitAktif;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -39,10 +40,11 @@ class SaldoAwal extends Component
 
         $user = Auth::user();
 
-        // Cek apakah sudah ada saldo awal untuk desa ini
-        $saldoAwal = TransaksiKas::where('desa_id', $user->desa_id)
-            ->where('jenis_transaksi', 'saldo_awal')
+        // Saldo awal kas per unit (unit aktif); tanpa konteks unit: per desa.
+        $saldoAwal = UnitAktif::terapkan(TransaksiKas::where('desa_id', $user->desa_id)
+            ->where('jenis_transaksi', 'saldo_awal'))
             ->first();
+        $this->unit_usaha_id = UnitAktif::id();
 
         if ($saldoAwal) {
             $this->saldoAwalExists = true;
@@ -85,6 +87,10 @@ class SaldoAwal extends Component
         Gate::authorize('admin_desa');
 
         $user = Auth::user();
+
+        if (UnitAktif::id() && ! $this->saldoAwalExists) {
+            $this->unit_usaha_id = UnitAktif::id();
+        }
 
         $jumlahResult = $this->normalizeJumlahSaldoAwal($this->jumlah_saldo_awal);
         $this->validate([

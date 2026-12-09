@@ -5,6 +5,7 @@ namespace App\Livewire\MasterData\ImportHistoris;
 use App\Models\Akun;
 use App\Models\UnitUsaha;
 use App\Services\ImportHistorisService;
+use App\Support\UnitAktif;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -65,8 +66,7 @@ class Index extends Component
 
         $desaId = Auth::user()->desa_id;
 
-        $this->unit_usaha_id = UnitUsaha::where('desa_id', $desaId)->aktif()
-            ->orderBy('id')->value('id');
+        $this->unit_usaha_id = UnitAktif::id() ?? UnitUsaha::simpanPinjamUntuk($desaId)->id;
 
         $this->akun_piutang_id = Akun::aktif()
             ->where('tipe_akun', 'aset')
@@ -240,7 +240,7 @@ class Index extends Component
             $this->hasil = $service->import(
                 desaId: Auth::user()->desa_id,
                 parsed: $parsed,
-                unitUsahaId: $this->unit_usaha_id,
+                unitUsahaId: UnitAktif::id() ?? $this->unit_usaha_id,
                 akunPiutangId: $this->akun_piutang_id,
                 akunModalId: $this->akun_modal_id,
                 userId: Auth::id(),

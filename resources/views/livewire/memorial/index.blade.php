@@ -75,12 +75,14 @@
                     placeholder="Cari nomor atau uraian..."
                     class="w-full sm:w-64"
                 />
+                @unless(\App\Support\UnitAktif::id())
                 <flux:select wire:model.live="unitFilter" label="Unit Usaha" class="w-full sm:w-48">
                     <option value="">Semua Unit</option>
                     @foreach($units as $unit)
                         <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
                     @endforeach
                 </flux:select>
+                @endunless
                 <flux:select wire:model.live="statusFilter" label="Status" class="w-full sm:w-48">
                     <option value="">Semua Status</option>
                     <option value="draft">Draft</option>
@@ -88,7 +90,7 @@
                     <option value="void">Void</option>
                 </flux:select>
             </div>
-            @if(auth()->user()->isAdminDesa())
+            @if(auth()->user()->isOperatorDesa())
                 <flux:button 
                     wire:navigate 
                     href="{{ route('memorial.create') }}" 
@@ -145,7 +147,7 @@
                                 Rp {{ number_format($item->total_debit, 0, ',', '.') }}
                             </td>
                             <td class="px-4 py-3 text-right">
-                                @if(auth()->user()->isAdminDesa())
+                                @if(auth()->user()->isOperatorDesa())
                                     <div class="flex items-center justify-end gap-2">
                                         @if($item->status === 'draft')
                                             <flux:button 

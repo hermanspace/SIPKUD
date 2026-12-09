@@ -28,7 +28,7 @@ class AlokasiShu extends Component
 
     public function mount(AlokasiShuService $service): void
     {
-        Gate::authorize('admin_desa');
+        Gate::authorize('kelola_bumdes');
 
         $this->tahun = (int) now()->format('Y');
         $this->muat($service);
@@ -59,7 +59,7 @@ class AlokasiShu extends Component
 
     public function simpan(AlokasiShuService $service): void
     {
-        Gate::authorize('admin_desa');
+        Gate::authorize('kelola_bumdes');
         $this->resetValidation();
 
         try {

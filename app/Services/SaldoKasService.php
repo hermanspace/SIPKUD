@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\TransaksiKas;
+use App\Models\UnitUsaha;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -64,8 +65,17 @@ class SaldoKasService
 
     private function query(?array $desaIds, ?int $unitUsahaId): Builder
     {
+        // Data kas lama tanpa unit dianggap milik unit simpan pinjam.
+        $termasukTanpaUnit = $unitUsahaId
+            && UnitUsaha::withoutGlobalScopes()->whereKey($unitUsahaId)->value('jenis_unit') === UnitUsaha::JENIS_SIMPAN_PINJAM;
+
         return TransaksiKas::withoutGlobalScopes()
             ->when($desaIds !== null, fn ($q) => $q->whereIn('desa_id', $desaIds))
-            ->when($unitUsahaId, fn ($q) => $q->where('unit_usaha_id', $unitUsahaId));
+            ->when($unitUsahaId, fn ($q) => $q->where(function ($w) use ($unitUsahaId, $termasukTanpaUnit) {
+                $w->where('unit_usaha_id', $unitUsahaId);
+                if ($termasukTanpaUnit) {
+                    $w->orWhereNull('unit_usaha_id');
+                }
+            }));
     }
 }

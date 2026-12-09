@@ -60,7 +60,7 @@ class LppUed extends Component
         if ($user->isAdminKecamatan() && ! $this->kecamatan_id) {
             $this->kecamatan_id = $user->kecamatan_id;
         }
-        if ($user->isAdminDesa()) {
+        if ($user->isOperatorDesa()) {
             $this->kecamatan_id = $user->desa->kecamatan_id ?? null;
             $this->desa_id = $user->desa_id;
         }
@@ -229,7 +229,7 @@ class LppUed extends Component
             ->when(! $this->desa_id && ! $this->kecamatan_id && $user->isAdminKecamatan(), function ($q) use ($user) {
                 $q->whereHas('desa', fn ($sq) => $sq->where('kecamatan_id', $user->kecamatan_id));
             })
-            ->when(! $this->desa_id && ! $this->kecamatan_id && $user->isAdminDesa(), function ($q) use ($user) {
+            ->when(! $this->desa_id && ! $this->kecamatan_id && $user->isOperatorDesa(), function ($q) use ($user) {
                 $q->where('desa_id', $user->desa_id);
             })
             ->orderBy('tanggal_pinjaman', 'desc')

@@ -21,6 +21,9 @@
                     <flux:error name="tanggal_transaksi" />
                 </div>
 
+                @if(\App\Support\UnitAktif::id())
+                    @include('partials.unit-aktif-field')
+                @else
                 <div>
                     <flux:select wire:model="unit_usaha_id" label="Unit Usaha">
                         <option value="">Pilih Unit Usaha</option>
@@ -30,6 +33,7 @@
                     </flux:select>
                     <flux:error name="unit_usaha_id" />
                 </div>
+                @endif
             </div>
 
             <div>

@@ -55,7 +55,7 @@ class Index extends Component
     public function save(): void
     {
         $user = Auth::user();
-        if (! $user || ! $user->isAdminDesa()) {
+        if (! $user || ! $user->isOperatorDesa()) {
             abort(403, 'Hanya Admin Desa yang dapat menambah sektor usaha.');
         }
 
@@ -86,7 +86,7 @@ class Index extends Component
     public function delete(int $id): void
     {
         $user = Auth::user();
-        if (! $user || ! $user->isAdminDesa()) {
+        if (! $user || ! $user->isOperatorDesa()) {
             abort(403, 'Anda tidak memiliki izin menghapus sektor usaha.');
         }
 

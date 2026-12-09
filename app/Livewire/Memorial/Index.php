@@ -5,6 +5,7 @@ namespace App\Livewire\Memorial;
 use App\Models\Jurnal;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
+use App\Support\UnitAktif;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -68,6 +69,7 @@ class Index extends Component
             // Buku Memorial = jurnal non-kas: memorial (termasuk saldo awal
             // hasil impor), penyesuaian, dan penutup tahun.
             ->whereIn('jenis_jurnal', ['memorial', 'penyesuaian', 'penutup']);
+        UnitAktif::terapkan($query);
 
         // Filter search
         if ($this->search) {
@@ -108,7 +110,7 @@ class Index extends Component
         $user = Auth::user();
 
         // Hanya Super Admin dan Admin Desa yang boleh hapus
-        if (! $user->isSuperAdmin() && ! $user->isAdminDesa()) {
+        if (! $user->isSuperAdmin() && ! $user->isOperatorDesa()) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk menghapus jurnal.');
 
             return;
@@ -139,7 +141,7 @@ class Index extends Component
         $user = Auth::user();
 
         // Hanya Super Admin dan Admin Desa yang boleh void
-        if (! $user->isSuperAdmin() && ! $user->isAdminDesa()) {
+        if (! $user->isSuperAdmin() && ! $user->isOperatorDesa()) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk void jurnal.');
 
             return;
