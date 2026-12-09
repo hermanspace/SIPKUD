@@ -192,7 +192,7 @@ class Create extends Component
         if ($user && $user->desa_id) {
             $anggotaQuery->where('desa_id', $user->desa_id);
         }
-        $anggota = $anggotaQuery->orderBy('nama')->get();
+        $anggota = $anggotaQuery->with('kelompok')->orderBy('nama')->get();
 
         $sektorUsaha = collect();
         if ($user && $user->desa_id) {

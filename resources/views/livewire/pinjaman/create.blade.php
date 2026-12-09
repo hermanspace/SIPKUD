@@ -9,13 +9,10 @@
 
     <flux:card class="p-6">
         <form wire:submit="save" class="space-y-6">
-            <flux:select wire:model="anggota_id" label="Anggota" required>
-                <option value="">Pilih Anggota</option>
-                @foreach($anggota as $a)
-                    <option value="{{ $a->id }}">{{ $a->nama }} @if($a->nik) ({{ $a->nik }}) @endif</option>
-                @endforeach
-            </flux:select>
-            <flux:error name="anggota_id" />
+            <div>
+                <x-anggota-picker :anggota="$anggota" />
+                <flux:error name="anggota_id" />
+            </div>
 
             <div>
                 <flux:select wire:model="sektor_usaha_id" label="Sektor Usaha">

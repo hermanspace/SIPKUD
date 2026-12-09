@@ -101,3 +101,11 @@ it('field angsuran ke terisi otomatis urutan berikutnya saat pinjaman dipilih', 
         ->set('pinjaman_id', null)
         ->assertSet('angsuran_ke', '');
 });
+
+it('form pinjaman baru memakai pemilih anggota yang bisa dicari', function () {
+    $this->actingAs($this->admin)
+        ->get(route('pinjaman.create'))
+        ->assertOk()
+        ->assertSee('Ketik nama atau NIK anggota...')
+        ->assertSee('HASAN BASRI', false);
+});
