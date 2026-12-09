@@ -55,8 +55,13 @@ class AppServiceProvider extends ServiceProvider
             return $user->isOperatorDesa();
         });
 
-        // Pengelolaan tingkat BUMDes (unit usaha, admin unit, alokasi SHU): Admin Desa saja
+        // Pengelolaan tingkat BUMDes (profil, unit usaha, alokasi SHU)
         Gate::define('kelola_bumdes', function ($user) {
+            return $user->isAdminDesa() || $user->isPengelolaBumdes();
+        });
+
+        // Membuat & mengelola akun Pengelola BUMDes / Pengelola Unit: Admin Desa saja
+        Gate::define('kelola_pengguna_desa', function ($user) {
             return $user->isAdminDesa();
         });
 

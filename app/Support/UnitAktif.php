@@ -54,7 +54,7 @@ class UnitAktif
 
     public static function bolehBumdes(User $user): bool
     {
-        return $user->isAdminDesa();
+        return $user->isAdminDesa() || $user->isPengelolaBumdes();
     }
 
     public static function pilih(int|string $nilai): void

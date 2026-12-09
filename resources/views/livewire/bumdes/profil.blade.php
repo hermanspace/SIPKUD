@@ -39,7 +39,7 @@
                                 {{ $u->labelJenis() }}
                                 · {{ $u->bisaDimasuki() ? 'bisa dibuka' : ($u->status !== 'aktif' ? 'nonaktif' : 'segera hadir') }}
                                 @if(! is_null($u->jumlah_pinjaman)) · {{ number_format($u->jumlah_pinjaman, 0, ',', '.') }} pinjaman @endif
-                                · {{ $u->jumlah_admin }} admin unit
+                                · {{ $u->jumlah_admin }} pengelola unit
                             </div>
                         </div>
                         <flux:button size="sm" variant="ghost" :href="route('unit-usaha.edit', $u->id)" wire:navigate>Ubah</flux:button>

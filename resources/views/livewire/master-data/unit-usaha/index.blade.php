@@ -77,7 +77,7 @@
                     <option value="nonaktif">Nonaktif</option>
                 </flux:select>
             </div>
-            @if(auth()->user()->isAdminDesa())
+            @if(auth()->user()->can('kelola_bumdes'))
                 <flux:button 
                     wire:navigate 
                     href="{{ route('unit-usaha.create') }}" 
@@ -116,7 +116,7 @@
                                 </flux:badge>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                @if(auth()->user()->isAdminDesa())
+                                @if(auth()->user()->can('kelola_bumdes'))
                                     <div class="flex items-center justify-end gap-2">
                                         <flux:button 
                                             wire:navigate

@@ -28,7 +28,7 @@ class Create extends Component
         $user = Auth::user();
 
         // Hanya Super Admin dan Admin Desa yang boleh create
-        if (! $user->isSuperAdmin() && ! $user->isAdminDesa()) {
+        if (! $user->isSuperAdmin() && ! $user->can('kelola_bumdes')) {
             abort(403, 'Anda tidak memiliki akses untuk membuat unit usaha.');
         }
 
@@ -43,7 +43,7 @@ class Create extends Component
         $user = Auth::user();
 
         // Hanya Super Admin dan Admin Desa yang boleh create
-        if (! $user->isSuperAdmin() && ! $user->isAdminDesa()) {
+        if (! $user->isSuperAdmin() && ! $user->can('kelola_bumdes')) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk membuat unit usaha.');
 
             return;

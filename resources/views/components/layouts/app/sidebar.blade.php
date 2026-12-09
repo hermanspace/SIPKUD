@@ -154,7 +154,9 @@
                     <flux:navlist variant="outline">
                         <flux:navlist.group :heading="__('BUMDes')" class="grid">
                             <flux:navlist.item icon="home-modern" :href="route('bumdes.profil')" :current="request()->routeIs('bumdes.profil')" wire:navigate>{{ __('Profil BUMDes') }}</flux:navlist.item>
-                            <flux:navlist.item icon="user-plus" :href="route('bumdes.admin-unit')" :current="request()->routeIs('bumdes.admin-unit')" wire:navigate>{{ __('Admin Unit') }}</flux:navlist.item>
+                            @can('kelola_pengguna_desa')
+                                <flux:navlist.item icon="user-plus" :href="route('bumdes.pengguna')" :current="request()->routeIs('bumdes.pengguna')" wire:navigate>{{ __('Pengguna Desa') }}</flux:navlist.item>
+                            @endcan
                             <flux:navlist.item icon="briefcase" :href="route('unit-usaha.index')" :current="request()->routeIs('unit-usaha.*')" wire:navigate>{{ __('Unit Usaha') }}</flux:navlist.item>
                             <flux:navlist.item icon="chart-pie" :href="route('periode.alokasi-shu')" :current="request()->routeIs('periode.alokasi-shu')" wire:navigate>{{ __('Alokasi SHU') }}</flux:navlist.item>
                             <flux:navlist.item icon="chart-pie" :href="route('akun.index')" :current="request()->routeIs('akun.*')" wire:navigate>{{ __('Akun (COA)') }}</flux:navlist.item>

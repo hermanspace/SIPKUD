@@ -87,7 +87,7 @@
                     <span class="pu-sign">{!! $awan !!}{!! $rumah !!}<span class="pu-jenis">BUMDes</span></span>
                     <span class="pu-txt">
                         <span class="pu-nm pu-serif">BUMDes (semua unit)</span>
-                        <span class="pu-fg" style="white-space:normal">Profil BUMDes, unit usaha, admin unit, laporan gabungan</span>
+                        <span class="pu-fg" style="white-space:normal">Profil BUMDes, unit usaha, pengguna desa, laporan gabungan</span>
                         <span class="pu-cta">Buka BUMDes &rarr;</span>
                     </span>
                 </button>

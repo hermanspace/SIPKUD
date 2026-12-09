@@ -27,7 +27,7 @@ class Edit extends Component
         $user = Auth::user();
 
         // Hanya Super Admin dan Admin Desa yang boleh edit
-        if (! $user->isSuperAdmin() && ! $user->isAdminDesa()) {
+        if (! $user->isSuperAdmin() && ! $user->can('kelola_bumdes')) {
             abort(403, 'Anda tidak memiliki akses untuk mengedit unit usaha.');
         }
 
@@ -50,7 +50,7 @@ class Edit extends Component
         $user = Auth::user();
 
         // Hanya Super Admin dan Admin Desa yang boleh edit
-        if (! $user->isSuperAdmin() && ! $user->isAdminDesa()) {
+        if (! $user->isSuperAdmin() && ! $user->can('kelola_bumdes')) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk mengedit unit usaha.');
 
             return;

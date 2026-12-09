@@ -89,7 +89,7 @@ class Index extends Component
         $user = Auth::user();
 
         // Hanya Super Admin dan Admin Desa yang boleh hapus
-        if (! $user->isSuperAdmin() && ! $user->isAdminDesa()) {
+        if (! $user->isSuperAdmin() && ! $user->can('kelola_bumdes')) {
             $this->dispatch('error', message: 'Anda tidak memiliki akses untuk menghapus unit usaha.');
 
             return;

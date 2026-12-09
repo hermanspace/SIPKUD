@@ -1,24 +1,32 @@
 <div class="flex h-full w-full flex-1 flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-            <flux:heading size="xl">Admin Unit</flux:heading>
+            <flux:heading size="xl">Pengguna Desa</flux:heading>
             <flux:heading size="sm" class="mt-2 text-zinc-600 dark:text-zinc-400">
-                Akun pengelola yang hanya dapat membuka satu unit usaha. Admin unit untuk unit yang modulnya belum tersedia
-                baru bisa bekerja setelah modul itu siap.
+                <strong>Pengelola BUMDes</strong> membuka semua unit dan BUMDes, tanpa mengelola akun.
+                <strong>Pengelola Unit</strong> hanya membuka satu unit; untuk unit yang modulnya belum tersedia, baru bisa bekerja setelah modul itu siap.
             </flux:heading>
         </div>
         @unless($formTerbuka)
-            <flux:button variant="primary" icon="plus" wire:click="tambah">Tambah Admin Unit</flux:button>
+            <flux:button variant="primary" icon="plus" wire:click="tambah">Tambah Pengguna</flux:button>
         @endunless
     </div>
 
     @if($formTerbuka)
         <flux:card class="p-6">
-            <flux:heading size="lg" class="mb-4">{{ $editId ? 'Ubah admin unit' : 'Admin unit baru' }}</flux:heading>
+            <flux:heading size="lg" class="mb-4">{{ $editId ? 'Ubah pengguna' : 'Pengguna baru' }}</flux:heading>
             <form wire:submit="simpan" class="grid gap-4 sm:grid-cols-2">
                 <div><flux:input wire:model="nama" label="Nama" required /><flux:error name="nama" /></div>
                 <div><flux:input wire:model="email" type="email" label="Email (untuk login)" required /><flux:error name="email" /></div>
-                <div class="sm:col-span-2">
+                <div>
+                    <flux:select wire:model.live="role" label="Jenis akun" required>
+                        <option value="admin_unit">Pengelola Unit (satu unit)</option>
+                        <option value="pengelola_bumdes">Pengelola BUMDes (semua unit & BUMDes)</option>
+                    </flux:select>
+                    <flux:error name="role" />
+                </div>
+                @if($role === 'admin_unit')
+                <div>
                     <flux:select wire:model="unit_usaha_id" label="Unit yang dikelola" required>
                         <option value="">Pilih unit</option>
                         @foreach($units as $u)
@@ -27,6 +35,9 @@
                     </flux:select>
                     <flux:error name="unit_usaha_id" />
                 </div>
+                @else
+                <div class="text-sm text-zinc-500 sm:pt-7">Mengelola semua unit dan BUMDes.</div>
+                @endif
                 <div>
                     <flux:input wire:model="password" type="password" :label="$editId ? 'Kata sandi baru (kosongkan bila tidak diganti)' : 'Kata sandi'" autocomplete="new-password" />
                     <flux:error name="password" />
@@ -47,6 +58,7 @@
                     <tr>
                         <th class="px-4 py-3 text-left">Nama</th>
                         <th class="px-4 py-3 text-left">Email</th>
+                        <th class="px-4 py-3 text-left">Jenis akun</th>
                         <th class="px-4 py-3 text-left">Unit</th>
                         <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
@@ -56,8 +68,11 @@
                         <tr class="border-t border-zinc-200 dark:border-zinc-700" wire:key="au-{{ $a->id }}">
                             <td class="px-4 py-3 font-medium">{{ $a->nama }}</td>
                             <td class="px-4 py-3">{{ $a->email }}</td>
+                            <td class="px-4 py-3">{{ \App\Models\User::ROLE_LABELS[$a->role] ?? $a->role }}</td>
                             <td class="px-4 py-3">
-                                @if($a->unitUsaha)
+                                @if($a->isPengelolaBumdes())
+                                    <span class="text-zinc-500">Semua unit & BUMDes</span>
+                                @elseif($a->unitUsaha)
                                     <span class="inline-flex items-center gap-2">
                                         <span class="size-2.5 rotate-45" style="background: {{ $a->unitUsaha->warna() }}"></span>
                                         {{ $a->unitUsaha->nama_unit }}
@@ -73,7 +88,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="px-4 py-8 text-center text-zinc-500">Belum ada admin unit. Admin Desa tetap dapat mengelola semua unit.</td></tr>
+                        <tr><td colspan="5" class="px-4 py-8 text-center text-zinc-500">Belum ada pengguna. Admin Desa tetap dapat mengelola semua unit.</td></tr>
                     @endforelse
                 </tbody>
             </table>

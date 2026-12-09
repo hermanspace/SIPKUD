@@ -111,7 +111,8 @@ class User extends Authenticatable
         'admin_kabupaten' => 'Admin Kabupaten',
         'admin_kecamatan' => 'Admin Kecamatan',
         'admin_desa' => 'Admin Desa',
-        'admin_unit' => 'Admin Unit',
+        'pengelola_bumdes' => 'Pengelola BUMDes',
+        'admin_unit' => 'Pengelola Unit',
         'executive_view' => 'Executive View',
     ];
 
@@ -171,7 +172,22 @@ class User extends Authenticatable
      */
     public function isOperatorDesa(): bool
     {
-        return $this->isAdminDesa() || $this->isAdminUnit();
+        return $this->isAdminDesa() || $this->isPengelolaBumdes() || $this->isAdminUnit();
+    }
+
+    /**
+     * Pengelola BUMDes: dibuat Admin Desa; membuka semua unit dan BUMDes,
+     * tetapi tidak mengelola akun pengguna.
+     */
+    public function isPengelolaBumdes(): bool
+    {
+        return $this->role === 'pengelola_bumdes';
+    }
+
+    /** Akun tingkat desa yang dibuat & dikelola Admin Desa. */
+    public function isPenggunaDesa(): bool
+    {
+        return $this->isPengelolaBumdes() || $this->isAdminUnit();
     }
 
     /**
@@ -179,7 +195,7 @@ class User extends Authenticatable
      */
     public function pakaiKonteksUnit(): bool
     {
-        return ($this->isAdminDesa() || $this->isAdminUnit()) && (bool) $this->desa_id;
+        return $this->isOperatorDesa() && (bool) $this->desa_id;
     }
 
     public function unitUsaha(): BelongsTo
@@ -229,8 +245,8 @@ class User extends Authenticatable
      */
     public function canManageUser(User $target): bool
     {
-        // Akun Admin Unit dikelola Admin Desa dari halaman BUMDes > Admin Unit.
-        if ($target->isAdminUnit()) {
+        // Pengelola BUMDes & Pengelola Unit dikelola Admin Desa dari BUMDes > Pengguna Desa.
+        if ($target->isPenggunaDesa()) {
             return $this->isAdminDesa() && $this->desa_id === $target->desa_id;
         }
 

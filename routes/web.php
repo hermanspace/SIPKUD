@@ -180,7 +180,7 @@ Route::middleware(['auth'])->group(function () {
 
         // BUMDes (Admin Desa, konteks BUMDes)
         Route::get('bumdes/profil', App\Livewire\Bumdes\Profil::class)->name('bumdes.profil')->middleware(['can:kelola_bumdes', 'unit:bumdes']);
-        Route::get('bumdes/admin-unit', App\Livewire\Bumdes\AdminUnit::class)->name('bumdes.admin-unit')->middleware(['can:kelola_bumdes', 'unit:bumdes']);
+        Route::get('bumdes/pengguna', App\Livewire\Bumdes\PenggunaDesa::class)->name('bumdes.pengguna')->middleware(['can:kelola_pengguna_desa', 'unit:bumdes']);
 
         // Impor data historis dari Excel UEK-SP lama
         Route::get('impor-historis', App\Livewire\MasterData\ImportHistoris\Index::class)->name('impor-historis.index')->middleware('unit:simpan_pinjam');
