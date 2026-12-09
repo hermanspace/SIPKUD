@@ -229,6 +229,11 @@ class User extends Authenticatable
      */
     public function canManageUser(User $target): bool
     {
+        // Akun Admin Unit dikelola Admin Desa dari halaman BUMDes > Admin Unit.
+        if ($target->isAdminUnit()) {
+            return $this->isAdminDesa() && $this->desa_id === $target->desa_id;
+        }
+
         if ($this->isSuperAdmin()) {
             return true;
         }
