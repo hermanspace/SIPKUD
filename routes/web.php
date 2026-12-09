@@ -83,6 +83,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['can:super_admin'])->group(function () {
         Route::get('pengaturan', App\Livewire\MasterData\Pengaturan\Edit::class)->name('pengaturan.index');
         Route::get('backup', App\Livewire\MasterData\Backup\Index::class)->name('backup.index');
+        Route::get('hapus-data-desa', App\Livewire\MasterData\HapusDataDesa\Index::class)->name('hapus-data-desa.index');
     });
 
     // Super Admin & Admin Kecamatan Routes - Pengguna CRUD

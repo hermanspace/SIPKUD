@@ -76,6 +76,7 @@
                         @can('super_admin')
                             <flux:navlist.item icon="cog-6-tooth" :href="route('pengaturan.index')" :current="request()->routeIs('pengaturan.*')" wire:navigate>{{ __('Pengaturan Sistem') }}</flux:navlist.item>
                             <flux:navlist.item icon="circle-stack" :href="route('backup.index')" :current="request()->routeIs('backup.*')" wire:navigate>{{ __('Backup Database') }}</flux:navlist.item>
+                            <flux:navlist.item icon="trash" :href="route('hapus-data-desa.index')" :current="request()->routeIs('hapus-data-desa.*')" wire:navigate>{{ __('Hapus Data Desa') }}</flux:navlist.item>
                         @endcan
                     </flux:navlist.group>
                 </flux:navlist>
