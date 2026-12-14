@@ -103,6 +103,10 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['can:view_desa_data', 'tenant'])->group(function () {
         Route::get('kelompok', App\Livewire\MasterData\Kelompok\Index::class)->name('kelompok.index')->middleware('unit:simpan_pinjam');
         Route::get('anggota', App\Livewire\MasterData\Anggota\Index::class)->name('anggota.index')->middleware('unit:simpan_pinjam');
+        Route::get('anggota/{anggota}', App\Livewire\MasterData\Anggota\Show::class)
+            ->whereNumber('anggota')->name('anggota.show')->middleware('unit:simpan_pinjam');
+        Route::get('anggota/{anggota}/kartu', App\Http\Controllers\KartuAnggotaController::class)
+            ->whereNumber('anggota')->name('anggota.kartu')->middleware('unit:simpan_pinjam');
         Route::get('akun', App\Livewire\MasterData\Akun\Index::class)->name('akun.index')->middleware('unit:semua');
         Route::get('unit-usaha', App\Livewire\MasterData\UnitUsaha\Index::class)->name('unit-usaha.index')->middleware('unit:semua');
         Route::get('sektor-usaha', App\Livewire\MasterData\SektorUsaha\Index::class)->name('sektor-usaha.index')->middleware('unit:simpan_pinjam');

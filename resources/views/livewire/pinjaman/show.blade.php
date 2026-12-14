@@ -19,7 +19,7 @@
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
             <div class="flex items-center gap-2 flex-wrap">
-                <flux:heading size="xl">{{ $p->anggota->nama }}</flux:heading>
+                <flux:heading size="xl"><a href="{{ route('anggota.show', $p->anggota_id) }}" wire:navigate class="hover:underline" title="Kartu anggota">{{ $p->anggota->nama }}</a></flux:heading>
                 @if($p->anggota->nik_sementara)
                     <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">NIK sementara</span>
                 @endif

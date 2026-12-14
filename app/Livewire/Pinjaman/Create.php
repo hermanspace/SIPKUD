@@ -44,6 +44,12 @@ class Create extends Component
 
         // Set default tanggal ke hari ini
         $this->tanggal_pinjaman = now()->format('Y-m-d');
+
+        // Prefill dari tombol "Pinjaman Baru" di kartu anggota
+        $anggotaId = (int) request()->query('anggota');
+        if ($anggotaId > 0 && Anggota::whereKey($anggotaId)->exists()) {
+            $this->anggota_id = $anggotaId;
+        }
     }
 
     public function save(): void
