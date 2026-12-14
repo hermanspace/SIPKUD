@@ -115,6 +115,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('pinjaman/{pinjaman}', App\Livewire\Pinjaman\Show::class)
             ->whereNumber('pinjaman')->name('pinjaman.show')->middleware('unit:simpan_pinjam');
         Route::get('angsuran', App\Livewire\Angsuran\Index::class)->name('angsuran.index')->middleware('unit:simpan_pinjam');
+        Route::get('pinjaman/{pinjaman}/bukti-pencairan', App\Http\Controllers\BuktiPencairanController::class)
+            ->whereNumber('pinjaman')->name('pinjaman.bukti-pencairan')->middleware('unit:simpan_pinjam');
         Route::get('angsuran/{angsuran}/kwitansi', App\Http\Controllers\KwitansiAngsuranController::class)
             ->whereNumber('angsuran')->name('angsuran.kwitansi')->middleware('unit:simpan_pinjam');
 

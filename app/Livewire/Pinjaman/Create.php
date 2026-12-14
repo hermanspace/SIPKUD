@@ -126,8 +126,14 @@ class Create extends Component
         $validated['jasa_persen'] = (float) $validated['jasa_persen'];
         $validated['tanggal_pinjaman'] = Carbon::parse($validated['tanggal_pinjaman']);
 
-        Pinjaman::create($validated);
+        $pinjaman = Pinjaman::create($validated);
 
+        session()->flash('cetak', [
+            'judul' => 'Pinjaman '.$pinjaman->nomor_pinjaman.' tersimpan.',
+            'keterangan' => 'Cetak bukti pencairan untuk ditandatangani peminjam saat menerima uang.',
+            'url' => route('pinjaman.bukti-pencairan', $pinjaman->id),
+            'label' => 'Cetak Bukti Pencairan',
+        ]);
         $this->dispatch('success', message: 'Pinjaman berhasil ditambahkan.');
         $this->redirect(route($this->kembaliKeKas ? 'kas.index' : 'pinjaman.index'), navigate: true);
     }

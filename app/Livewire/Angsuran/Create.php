@@ -162,8 +162,17 @@ class Create extends Component
         $validated['angsuran_ke'] = (int) $validated['angsuran_ke'];
         $validated['tanggal_bayar'] = Carbon::parse($validated['tanggal_bayar']);
 
-        AngsuranPinjaman::create($validated);
+        $angsuran = AngsuranPinjaman::create($validated);
+        $pinjamanBaru = Pinjaman::withoutGlobalScopes()->find($angsuran->pinjaman_id);
 
+        session()->flash('cetak', [
+            'judul' => 'Angsuran ke-'.$angsuran->angsuran_ke.' '.($pinjamanBaru?->anggota?->nama ?? '').' tersimpan.',
+            'keterangan' => $pinjamanBaru?->status_pinjaman === 'lunas'
+                ? 'Pinjaman ini sudah LUNAS. Cetak kwitansi sebagai bukti pelunasan.'
+                : 'Cetak kwitansi untuk diserahkan kepada penyetor.',
+            'url' => route('angsuran.kwitansi', $angsuran->id),
+            'label' => 'Cetak Kwitansi',
+        ]);
         $this->dispatch('success', message: 'Angsuran berhasil ditambahkan.');
         $this->redirect(route($this->kembaliKeKas ? 'kas.index' : 'angsuran.index'), navigate: true);
     }

@@ -1,33 +1,40 @@
+@php
+    $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
+    $tglBayar = $a->tanggal_bayar?->translatedFormat('d F Y');
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <title>Kwitansi {{ $nomor }}</title>
     <style>
-        @page { margin: 18px 26px; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #111; }
-        .kepala { border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 8px; }
-        .kepala h1 { font-size: 13px; margin: 0; }
-        .kepala p { margin: 1px 0; font-size: 9px; color: #444; }
-        .judul { text-align: center; font-size: 14px; font-weight: bold; letter-spacing: 3px; margin: 4px 0 2px; }
-        .nomor { text-align: center; font-size: 9px; margin-bottom: 8px; }
+        @page { margin: 16px 24px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 9.5px; color: #111; }
+        .judul { text-align: center; font-size: 13px; font-weight: bold; letter-spacing: 3px; margin: 0 0 1px; }
+        .nomor { text-align: center; font-size: 8.5px; margin-bottom: 6px; }
+        .salinan { color: #b91c1c; border: 1.5px solid #b91c1c; padding: 1px 6px; font-size: 9px; letter-spacing: 2px; }
         table { width: 100%; border-collapse: collapse; }
-        td { padding: 2.5px 4px; vertical-align: top; }
-        .label { width: 28%; color: #333; }
+        td { padding: 2px 4px; vertical-align: top; }
+        .label { width: 30%; color: #333; }
         .rincian td { border-bottom: 1px dotted #999; }
         .kanan { text-align: right; }
         .total td { font-weight: bold; border-top: 1px solid #111; border-bottom: none; }
-        .terbilang { margin-top: 6px; padding: 5px 8px; border: 1px solid #111; font-style: italic; }
-        .ttd td { text-align: center; padding-top: 6px; }
+        .terbilang { margin-top: 5px; padding: 4px 8px; border: 1px solid #111; font-style: italic; }
+        .status { margin-top: 5px; padding: 4px 8px; background: #f3f4f6; }
+        .merah { color: #b91c1c; font-weight: bold; }
+        .hijau { color: #047857; font-weight: bold; }
+        .cap { position: absolute; top: 268px; left: 215px; border: 4px solid #047857; color: #047857;
+               font-size: 30px; font-weight: bold; letter-spacing: 8px; padding: 2px 14px; opacity: 0.4;
+               transform: rotate(-14deg); }
+        .kaki { margin-top: 4px; font-size: 7.5px; color: #666; }
     </style>
 </head>
 <body>
-    <div class="kepala">
-        <h1>{{ $pengaturan->nama_instansi ?? 'SIPKUD' }} — USP/UED-SP {{ $pinjaman->desa->nama_desa ?? '' }}</h1>
-        <p>Kecamatan {{ $pinjaman->desa->kecamatan->nama_kecamatan ?? '-' }} · {{ $pengaturan->nama_daerah ?? '' }}</p>
-    </div>
+    @include('pdf.partials.kop-usp')
 
-    <div class="judul">KWITANSI</div>
+    @if($lunas)<div class="cap">LUNAS</div>@endif
+
+    <div class="judul">KWITANSI ANGSURAN @if($salinan)&nbsp;<span class="salinan">SALINAN</span>@endif</div>
     <div class="nomor">No. {{ $nomor }}</div>
 
     <table>
@@ -38,16 +45,16 @@
                     <tr><td class="label">NIK</td><td>: {{ $pinjaman->anggota->nik ?? '-' }}{{ ($pinjaman->anggota->nik_sementara ?? false) ? ' (sementara)' : '' }}</td></tr>
                     <tr><td class="label">No. Pinjaman</td><td>: {{ $pinjaman->nomor_pinjaman }}{{ $pinjaman->no_sppk ? ' / SPPK '.$pinjaman->no_sppk : '' }}</td></tr>
                     <tr><td class="label">Untuk pembayaran</td><td>: Angsuran ke-{{ $a->angsuran_ke }} dari {{ $pinjaman->jangka_waktu_bulan }}</td></tr>
-                    <tr><td class="label">Tanggal bayar</td><td>: {{ $a->tanggal_bayar?->translatedFormat('d F Y') }}</td></tr>
+                    <tr><td class="label">Tanggal bayar</td><td>: {{ $tglBayar }}</td></tr>
                 </table>
             </td>
             <td style="width:45%">
                 <table class="rincian">
-                    <tr><td>Pokok</td><td class="kanan">Rp {{ number_format($a->pokok_dibayar, 0, ',', '.') }}</td></tr>
-                    <tr><td>Jasa</td><td class="kanan">Rp {{ number_format($a->jasa_dibayar, 0, ',', '.') }}</td></tr>
-                    <tr><td>Denda</td><td class="kanan">Rp {{ number_format($a->denda_dibayar, 0, ',', '.') }}</td></tr>
-                    <tr class="total"><td>Jumlah</td><td class="kanan">Rp {{ number_format($a->total_dibayar, 0, ',', '.') }}</td></tr>
-                    <tr><td style="color:#555">Sisa pokok pinjaman</td><td class="kanan" style="color:#555">Rp {{ number_format($sisaPokok, 0, ',', '.') }}</td></tr>
+                    <tr><td>Pokok</td><td class="kanan">{{ $rp($a->pokok_dibayar) }}</td></tr>
+                    <tr><td>Jasa</td><td class="kanan">{{ $rp($a->jasa_dibayar) }}</td></tr>
+                    <tr><td>Denda</td><td class="kanan">{{ $rp($a->denda_dibayar) }}</td></tr>
+                    <tr class="total"><td>Jumlah</td><td class="kanan">{{ $rp($a->total_dibayar) }}</td></tr>
+                    <tr><td style="color:#555">Sisa pokok pinjaman</td><td class="kanan" style="color:#555">{{ $rp($sisaPokok) }}</td></tr>
                 </table>
             </td>
         </tr>
@@ -55,15 +62,33 @@
 
     <div class="terbilang">Terbilang: {{ $terbilang }}</div>
 
-    <table class="ttd" style="margin-top:10px">
-        <tr>
-            <td style="width:50%">Penyetor,</td>
-            <td style="width:50%">{{ $pinjaman->desa->nama_desa ?? '' }}, {{ $a->tanggal_bayar?->translatedFormat('d F Y') }}<br>Penerima / Kasir,</td>
-        </tr>
-        <tr>
-            <td style="padding-top:42px">( {{ $pinjaman->anggota->nama ?? '................................' }} )</td>
-            <td style="padding-top:42px">( {{ $petugas ?: '................................' }} )</td>
-        </tr>
-    </table>
+    <div class="status">
+        Status setelah pembayaran ini:
+        @if($lunas)
+            <span class="hijau">PINJAMAN LUNAS</span> — terima kasih.
+        @else
+            @if($tunggakan > 0)
+                <span class="merah">Menunggak {{ $tunggakan }} bulan</span>,
+            @else
+                <span class="hijau">Lancar</span>,
+            @endif
+            sisa {{ $sisaKali }} kali angsuran.
+            @if($berikutnya)
+                Jatuh tempo berikutnya <strong>{{ $berikutnya['jatuh_tempo']->translatedFormat('d F Y') }}</strong>
+                ({{ $rp($berikutnya['jumlah']) }}).
+            @endif
+        @endif
+    </div>
+
+    @include('pdf.partials.ttd-tiga', [
+        'tempatTanggal' => ($desa->nama_desa ?? '').', '.$tglBayar,
+        'kiri' => ['Penyetor', $pinjaman->anggota->nama ?? null],
+        'tengah' => ['Penerima / Kasir', $petugas],
+        'kanan' => ['Mengetahui, Ketua/Direktur BUMDes', $bumdes->nama_direktur ?? null],
+    ])
+
+    <div class="kaki">
+        Dicetak {{ now()->translatedFormat('d F Y H:i') }} oleh {{ $petugas }}@if($salinan) · SALINAN — cetakan pertama {{ $pertamaDicetak->translatedFormat('d F Y H:i') }}@endif.
+    </div>
 </body>
 </html>

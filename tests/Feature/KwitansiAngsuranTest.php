@@ -38,12 +38,11 @@ it('mencetak kwitansi angsuran sebagai PDF', function () {
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 
-    $html = view('pdf.kwitansi-angsuran', [
-        'a' => $this->angsuran->load('pinjaman.anggota', 'pinjaman.desa.kecamatan'),
-        'pinjaman' => $this->angsuran->pinjaman, 'nomor' => 'KW/1/202403/00001', 'sisaPokok' => 1100000.0,
-        'terbilang' => Terbilang::rupiah(112000), 'pengaturan' => App\Models\Pengaturan::getSettings(), 'petugas' => 'Kasir',
-    ])->render();
-    expect($html)->toContain('HASAN BASRI')->toContain('Angsuran ke-1')->toContain('Rp 112.000')->toContain('Rp 1.100.000');
+    $html = view('pdf.kwitansi-angsuran', App\Http\Controllers\KwitansiAngsuranController::data($this->angsuran)
+        + ['petugas' => 'Kasir', 'salinan' => false, 'pertamaDicetak' => now()])->render();
+    expect($html)->toContain('HASAN BASRI')->toContain('Angsuran ke-1')->toContain('Rp 112.000')->toContain('Rp 1.100.000')
+        ->toContain('Lancar')->toContain('sisa 11 kali angsuran')->toContain('01 April 2024')
+        ->toContain('Penyetor')->toContain('Ketua/Direktur BUMDes')->not->toContain('SALINAN');
 });
 
 it('admin desa lain tidak bisa mencetak kwitansi', function () {
@@ -59,4 +58,48 @@ it('tombol kwitansi tampil di detail pinjaman dan daftar angsuran', function () 
 
     $this->get(route('pinjaman.show', $this->pinjaman))->assertSee($url, false);
     $this->get(route('angsuran.index'))->assertSee($url, false);
+});
+
+it('kwitansi pelunasan memuat cap LUNAS dan cetak ulang ditandai SALINAN', function () {
+    $lunas = AngsuranPinjaman::create([
+        'pinjaman_id' => $this->pinjaman->id, 'tanggal_bayar' => '2024-04-01', 'angsuran_ke' => 2,
+        'pokok_dibayar' => 1100000, 'jasa_dibayar' => 12000, 'denda_dibayar' => 0, 'total_dibayar' => 1112000,
+    ]);
+    $html = view('pdf.kwitansi-angsuran', App\Http\Controllers\KwitansiAngsuranController::data($lunas)
+        + ['petugas' => 'Kasir', 'salinan' => false, 'pertamaDicetak' => now()])->render();
+    expect($html)->toContain('class="cap">LUNAS')->toContain('PINJAMAN LUNAS');
+
+    // Cetak pertama: asli, waktu cetak dicatat
+    $this->actingAs($this->admin)->get(route('angsuran.kwitansi', $lunas->id))->assertOk();
+    expect($lunas->fresh()->kwitansi_dicetak_at)->not->toBeNull();
+
+    // Dalam masa tenggang masih asli; setelahnya SALINAN
+    $a = App\Support\PenandaCetak::catat('angsuran_pinjaman', 'kwitansi_dicetak_at', $lunas->id, now()->subMinutes(5));
+    $b = App\Support\PenandaCetak::catat('angsuran_pinjaman', 'kwitansi_dicetak_at', $lunas->id, now()->subHour());
+    expect($a['salinan'])->toBeFalse()->and($b['salinan'])->toBeTrue();
+});
+
+it('menunggak tampil di kwitansi bila pembayaran terlambat', function () {
+    $telat = AngsuranPinjaman::create([
+        'pinjaman_id' => $this->pinjaman->id, 'tanggal_bayar' => '2024-07-15', 'angsuran_ke' => 2,
+        'pokok_dibayar' => 100000, 'jasa_dibayar' => 12000, 'denda_dibayar' => 0, 'total_dibayar' => 112000,
+    ]);
+    $d = App\Http\Controllers\KwitansiAngsuranController::data($telat);
+    expect($d['tunggakan'])->toBe(3)->and($d['sisaKali'])->toBe(10)->and($d['lunas'])->toBeFalse();
+});
+
+it('setelah simpan angsuran muncul ajakan cetak kwitansi', function () {
+    Livewire\Livewire::actingAs($this->admin)
+        ->withQueryParams(['pinjaman' => $this->pinjaman->id])
+        ->test(App\Livewire\Angsuran\Create::class)
+        ->set('tanggal_bayar', '2024-04-01')
+        ->set('pokok_dibayar', '100000')
+        ->set('jasa_dibayar', '12000')
+        ->set('denda_dibayar', '0')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $baru = AngsuranPinjaman::latest('id')->first();
+    expect(session('cetak.url'))->toBe(route('angsuran.kwitansi', $baru->id))
+        ->and(session('cetak.judul'))->toContain('Angsuran ke-2')->toContain('HASAN BASRI');
 });

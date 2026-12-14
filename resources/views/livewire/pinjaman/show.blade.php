@@ -33,7 +33,10 @@
                 @endif
             </flux:heading>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+            @if($p->sumber !== 'import_excel')
+                <flux:button variant="ghost" icon="printer" :href="route('pinjaman.bukti-pencairan', $p->id)" target="_blank">Bukti Pencairan</flux:button>
+            @endif
             @can('admin_desa')
                 @if($p->status_pinjaman === 'aktif')
                     <flux:button variant="primary" :href="route('angsuran.create', ['pinjaman' => $p->id])" wire:navigate>Bayar Angsuran</flux:button>
