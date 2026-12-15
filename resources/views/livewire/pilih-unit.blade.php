@@ -1,6 +1,5 @@
 @php
     $rebung = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18' viewBox='0 0 28 18'%3E%3Cpath d='M0 18 14 1 28 18z' fill='%23e9b824'/%3E%3Cpath d='M6 18 14 8.5 22 18z' fill='%230b3d2c'/%3E%3Cpath d='M11 18 14 14.5 17 18z' fill='%23f6d77a'/%3E%3C/svg%3E";
-    $rebungDn = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18' viewBox='0 0 28 18'%3E%3Cpath d='M0 0 14 17 28 0z' fill='%23e9b824'/%3E%3Cpath d='M6 0 14 9.5 22 0z' fill='%230b3d2c'/%3E%3Cpath d='M11 0 14 3.5 17 0z' fill='%23f6d77a'/%3E%3C/svg%3E";
     $cengkih = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M13 3 16 10 23 13 16 16 13 23 10 16 3 13 10 10z' fill='none' stroke='%23ffffff' stroke-opacity='.16' stroke-width='1.2'/%3E%3Ccircle cx='13' cy='13' r='1.6' fill='%23ffffff' fill-opacity='.22'/%3E%3C/svg%3E";
     $glyph = [
         'simpan_pinjam' => '<svg viewBox="0 0 56 52" aria-hidden="true"><ellipse cx="22" cy="40" rx="15" ry="5" fill="rgba(255,255,255,.35)"/><rect x="7" y="30" width="30" height="10" fill="rgba(255,255,255,.35)"/><ellipse cx="22" cy="30" rx="15" ry="5" fill="#fff"/><rect x="7" y="20" width="30" height="10" fill="rgba(255,255,255,.6)"/><ellipse cx="22" cy="20" rx="15" ry="5" fill="#fff"/><circle cx="42" cy="15" r="10" fill="#e9b824"/><path d="M42 10v10M39 13h5a2 2 0 0 1 0 4h-4" stroke="#7a5200" stroke-width="2" fill="none"/></svg>',
@@ -15,15 +14,9 @@
 
 <div class="pu">
     <style>
-        .pu{--bm:#0b3d2c;--gold:#e9b824;--gold2:#f6d77a;--line:#e3e5ea;--muted:#5b6170;--panel:#f5f6f8;--ink:#14161c;--bg:#fff;min-height:100vh;background:var(--bg);color:var(--ink)}
+        .pu{--bm:#0b3d2c;--gold:#e9b824;--gold2:#f6d77a;--line:#e3e5ea;--muted:#5b6170;--panel:#f5f6f8;--ink:#14161c;--bg:#fff;color:var(--ink)}
         .dark .pu{--line:#2a2f38;--muted:#a3a9b8;--panel:#171a21;--ink:#eceef3;--bg:#0f1115}
         .pu-serif{font-family:Marcellus,Georgia,serif;font-weight:400}
-        .pu-rebung{height:18px;background:url("{!! $rebung !!}") repeat-x left bottom/28px 18px}
-        .pu-rebung.dn{background-image:url("{!! $rebungDn !!}");background-position:left top}
-        .pu-roof{background:var(--bm);color:#fff}
-        .pu-roof-in{max-width:1180px;margin:0 auto;padding:22px max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}
-        .pu-roof svg.rumah{width:76px;height:60px}
-        .pu-main{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 48px}
         .pu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
         .pu-card{position:relative;text-align:left;border:2px solid var(--line);border-radius:6px 22px 6px 22px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s;cursor:pointer;width:100%;color:inherit}
         .pu-card:hover{transform:translateY(-2px);border-color:var(--gold)}
@@ -43,42 +36,47 @@
         .pu-cta{margin-top:auto;padding-top:8px;font-size:14px;font-weight:700;color:var(--c)}
         .pu-segera{position:absolute;inset:auto 12px 12px auto;font-size:12px;font-weight:700;background:var(--panel);color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
         .pu-card[disabled] .pu-sign{filter:saturate(.55)}
-        .pu-head{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
-        .pu-out{font-size:14px;color:var(--muted);text-decoration:underline;background:none;border:0;cursor:pointer}
-        @media(max-width:640px){.pu-roof-in{grid-template-columns:auto minmax(0,1fr)}.pu-roof-stat{grid-column:1/-1}}
         @media(prefers-reduced-motion:reduce){.pu-card{transition:none}.pu-card:hover{transform:none}}
     </style>
 
-    <header class="pu-roof">
-        <div class="pu-rebung dn" aria-hidden="true"></div>
-        <div class="pu-roof-in">
-            <svg class="rumah" viewBox="0 0 76 60" aria-hidden="true"><path d="M8 28 38 6l30 22z" fill="#e9b824"/><path d="M16 27 38 11l22 16z" fill="#0b3d2c"/><path d="M38 6 30 0M38 6l8-6" stroke="#f6d77a" stroke-width="3" stroke-linecap="round"/><path d="M8 28q-6-1-7-8q4 3 9 3M68 28q6-1 7-8q-4 3-9 3" fill="none" stroke="#f6d77a" stroke-width="2.6" stroke-linecap="round"/><path d="M14 28h48v22H14z" fill="#f4ead2"/><path d="M14 50h48v4H14z" fill="#8c1d2f"/><path d="M33 50V35h10v15" fill="#8c1d2f"/><path d="M19 33h8v8h-8zM49 33h8v8h-8z" fill="#0f6b45"/><path d="M18 54v6M58 54v6M38 54v6" stroke="#f4ead2" stroke-width="3"/></svg>
-            <div>
-                <div class="text-sm opacity-85">Selamat datang, {{ $user->nama }} · {{ \App\Models\User::ROLE_LABELS[$user->role] ?? $user->role }}</div>
-                <div class="pu-serif text-2xl leading-tight">{{ $bumdes->nama }} · Desa {{ $user->desa?->nama_desa }}</div>
-            </div>
-            <div class="pu-roof-stat text-right text-sm opacity-90 max-sm:text-left">
-                <div class="text-xl font-bold" style="color:var(--gold2)">{{ $units->count() }} unit usaha</div>
-                {{ $units->filter->bisaDimasuki()->count() }} sudah bisa dibuka
+    <header class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        <div class="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-6">
+            <div class="flex items-center gap-2"><x-app-logo /></div>
+            <div class="flex items-center gap-3">
+                <div class="hidden text-right text-sm leading-tight sm:block">
+                    <div class="font-medium">{{ $user->nama }}</div>
+                    <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ \App\Models\User::ROLE_LABELS[$user->role] ?? $user->role }}</div>
+                </div>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <flux:button type="submit" variant="ghost" size="sm" icon="arrow-right-start-on-rectangle">Keluar</flux:button>
+                </form>
             </div>
         </div>
-        <div class="pu-rebung" aria-hidden="true"></div>
     </header>
 
-    <main class="pu-main">
+    <main class="mx-auto max-w-[1180px] px-4 py-8 sm:px-6">
         @if(session('pesan_unit'))
-            <div class="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-sm text-amber-800">{{ session('pesan_unit') }}</div>
+            <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200">{{ session('pesan_unit') }}</div>
         @endif
 
-        <div class="pu-head">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
-                <h1 class="pu-serif text-3xl">Pilih unit yang akan dikerjakan</h1>
-                <p class="text-sm" style="color:var(--muted)">Unit lain akan bisa dibuka setelah modulnya siap.</p>
+                <flux:heading size="xl">Pilih Unit Usaha</flux:heading>
+                <flux:heading size="sm" class="mt-2 text-zinc-600 dark:text-zinc-400">
+                    {{ $bumdes->nama }} &middot; Desa {{ $user->desa?->nama_desa }}
+                </flux:heading>
             </div>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="pu-out">Keluar</button>
-            </form>
+            <div class="flex gap-3">
+                <div class="rounded-lg bg-zinc-50 px-4 py-2.5 dark:bg-zinc-800">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Unit usaha</p>
+                    <p class="text-lg font-bold">{{ $units->count() }}</p>
+                </div>
+                <div class="rounded-lg bg-emerald-50 px-4 py-2.5 dark:bg-emerald-900/30">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Siap dibuka</p>
+                    <p class="text-lg font-bold">{{ $units->filter->bisaDimasuki()->count() }}</p>
+                </div>
+            </div>
         </div>
 
         <div class="pu-grid">
@@ -116,5 +114,7 @@
             @endforeach
 
         </div>
+
+        <p class="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Unit yang belum siap akan bisa dibuka setelah modulnya tersedia.</p>
     </main>
 </div>
