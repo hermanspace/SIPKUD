@@ -107,6 +107,8 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('anggota')->name('anggota.show')->middleware('unit:simpan_pinjam');
         Route::get('anggota/{anggota}/kartu', App\Http\Controllers\KartuAnggotaController::class)
             ->whereNumber('anggota')->name('anggota.kartu')->middleware('unit:simpan_pinjam');
+        // Template standar file LAPKEU untuk diunggah (boleh diunduh semua pengguna data desa)
+        Route::get('impor-historis/template', App\Http\Controllers\TemplateLapkeuController::class)->name('impor-historis.template');
         Route::get('akun', App\Livewire\MasterData\Akun\Index::class)->name('akun.index')->middleware('unit:semua');
         Route::get('unit-usaha', App\Livewire\MasterData\UnitUsaha\Index::class)->name('unit-usaha.index')->middleware('unit:semua');
         Route::get('sektor-usaha', App\Livewire\MasterData\SektorUsaha\Index::class)->name('sektor-usaha.index')->middleware('unit:simpan_pinjam');

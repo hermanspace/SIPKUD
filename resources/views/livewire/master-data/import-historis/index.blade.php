@@ -20,6 +20,10 @@
                 <p>Gunakan <b>file laporan bulan terakhir</b> desa Anda (format .xls/.xlsx template kabupaten, mis. <i>LAPKEU NOVEMBER 2026.xls</i>). Sheet <b>LPP USP</b> (atau LPP-UEK pada template lama) di dalamnya sudah memuat seluruh riwayat kumulatif, jadi cukup satu file.</p>
                 <p>Yang akan diimpor: data anggota (dengan NIK sementara), seluruh pinjaman (aktif dan lunas), riwayat angsuran, serta <b>saldo awal semua akun</b> dari Neraca Percobaan (LKN I): kas, bank, piutang, inventaris, titipan, modal, serta pendapatan dan biaya tahun berjalan.</p>
             </div>
+            <div class="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-100">
+                <span class="flex-1 min-w-60"><b>Template standar:</b> sheet LPP USP dan LKN I dengan susunan kolom yang sama seperti LAPKEU, dikunci agar seragam, dilengkapi petunjuk dan sheet CEK. File LAPKEU asli desa juga tetap bisa langsung diunggah.</span>
+                <flux:button size="sm" icon="arrow-down-tray" :href="route('impor-historis.template')">Unduh template standar (.xlsx)</flux:button>
+            </div>
             <div>
                 <input type="file" wire:model="uploadFile" accept=".xls,.xlsx"
                     class="block w-full text-sm text-zinc-600 dark:text-zinc-300 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-indigo-700" />
