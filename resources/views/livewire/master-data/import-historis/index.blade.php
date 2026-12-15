@@ -18,7 +18,7 @@
             <flux:heading size="lg">1. Unggah File Excel</flux:heading>
             <div class="text-sm text-zinc-600 dark:text-zinc-400 space-y-1">
                 <p>Gunakan <b>file laporan bulan terakhir</b> desa Anda (format .xls/.xlsx template kabupaten, mis. <i>LAPKEU NOVEMBER 2026.xls</i>). Sheet <b>LPP USP</b> (atau LPP-UEK pada template lama) di dalamnya sudah memuat seluruh riwayat kumulatif, jadi cukup satu file.</p>
-                <p>Yang akan diimpor: data anggota (dengan NIK sementara), seluruh pinjaman (aktif dan lunas), riwayat angsuran, serta satu jurnal memorial saldo awal piutang. Kas tidak tersentuh.</p>
+                <p>Yang akan diimpor: data anggota (dengan NIK sementara), seluruh pinjaman (aktif dan lunas), riwayat angsuran, serta <b>saldo awal semua akun</b> dari Neraca Percobaan (LKN I): kas, bank, piutang, inventaris, titipan, modal, serta pendapatan dan biaya tahun berjalan.</p>
             </div>
             <div>
                 <input type="file" wire:model="uploadFile" accept=".xls,.xlsx"
@@ -160,7 +160,7 @@
                                             <p class="font-medium">{{ $g['anggota'][0]['nama'] }} <span class="text-zinc-500">({{ $g['anggota'][0]['jenis_kelamin'] ?? '-' }})</span></p>
                                             <ul class="text-zinc-600 dark:text-zinc-400">
                                                 @foreach($g['pinjaman'] as $p)
-                                                    <li>SPPK {{ $p['no_sppk'] }} · {{ \Carbon\Carbon::parse($p['tanggal'])->format('d/m/Y') }} · {{ $p['tenor'] }} bln · Rp {{ number_format($p['pokok'], 0, ',', '.') }} {{ $p['lunas'] ? '(lunas)' : '' }}</li>
+                                                    <li>SPPK {{ $p['no_sppk'] }}@if(!empty($p['ke'])) <span class="text-zinc-400">(pinjaman ke-{{ $p['ke'] }} menurut Excel)</span>@endif · {{ \Carbon\Carbon::parse($p['tanggal'])->format('d/m/Y') }} · {{ $p['tenor'] }} bln · Rp {{ number_format($p['pokok'], 0, ',', '.') }} {{ $p['lunas'] ? '(lunas)' : '' }}</li>
                                                 @endforeach
                                             </ul>
                                         </div>
@@ -187,6 +187,14 @@
                     <flux:error name="unit_usaha_id" />
                 </div>
                 @endif
+                @if($pakaiLkn)
+                <div>
+                    <flux:input type="date" wire:model="tanggal_saldo" label="Tanggal saldo awal" />
+                    <flux:error name="tanggal_saldo" />
+                    <p class="mt-1 text-xs text-zinc-500">Akhir bulan laporan. Transaksi berikutnya dicatat di SIPKUD mulai bulan sesudahnya.</p>
+                </div>
+                @endif
+                @unless($pakaiLkn)
                 <div>
                     <flux:select wire:model="akun_piutang_id" label="Akun Piutang (Debit)">
                         @foreach($akunAset as $a)<option value="{{ $a->id }}">{{ $a->kode_akun }} - {{ $a->nama_akun }}</option>@endforeach
@@ -199,7 +207,78 @@
                     </flux:select>
                     <flux:error name="akun_modal_id" />
                 </div>
+                @endunless
             </div>
+
+            @if(count($lkn))
+                @php
+                    $sa = $this->saldoAwal;
+                    $angka = fn ($n) => number_format((float) $n, fmod((float) $n, 1) != 0 ? 2 : 0, ',', '.');
+                @endphp
+                <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700 space-y-3">
+                    @if($lknSudahAda)
+                        <p class="text-sm text-amber-700 dark:text-amber-300">Saldo awal dari Neraca Percobaan sudah pernah dibukukan untuk unit ini, jadi tidak dibukukan lagi. Impor hanya menambah pinjaman yang belum ada.</p>
+                    @else
+                        <flux:checkbox wire:model.live="pakaiLkn" label="Bukukan saldo awal semua akun dari Neraca Percobaan (LKN I) — disarankan" />
+                        <p class="text-xs text-zinc-500">
+                            Kas, bank, piutang, inventaris, titipan, modal, serta pendapatan dan biaya Januari s.d. bulan laporan dicatat sekaligus pada tanggal saldo awal,
+                            sehingga Neraca dan Laba Rugi SIPKUD langsung sama dengan Excel. Bila tidak dicentang, hanya saldo piutang yang dijurnal (lawan akun modal).
+                        </p>
+                    @endif
+
+                    @if($pakaiLkn)
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-sm">
+                                <thead>
+                                    <tr class="border-b border-zinc-200 text-left text-xs text-zinc-500 dark:border-zinc-700">
+                                        <th class="py-2 pr-3">Kode</th>
+                                        <th class="py-2 pr-3">Akun di Excel (LKN I)</th>
+                                        <th class="py-2 pr-3 text-right">Debit</th>
+                                        <th class="py-2 pr-3 text-right">Kredit</th>
+                                        <th class="py-2">Akun SIPKUD</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($lkn as $b)
+                                        <tr wire:key="lkn-{{ $b['kode'] }}" class="border-b border-zinc-100 dark:border-zinc-800 {{ empty($petaAkun[$b['kode']]) ? 'bg-red-50 dark:bg-red-900/20' : '' }}">
+                                            <td class="py-1.5 pr-3 text-zinc-500">{{ $b['kode'] }}</td>
+                                            <td class="py-1.5 pr-3">{{ $b['nama'] }}</td>
+                                            <td class="py-1.5 pr-3 text-right tabular-nums">{{ $b['debit'] ? $angka($b['debit']) : '' }}</td>
+                                            <td class="py-1.5 pr-3 text-right tabular-nums">{{ $b['kredit'] ? $angka($b['kredit']) : '' }}</td>
+                                            <td class="py-1.5 min-w-64">
+                                                <flux:select wire:model.live="petaAkun.{{ $b['kode'] }}" size="sm">
+                                                    <option value="">— pilih akun —</option>
+                                                    @foreach($akunPerTipe[$b['tipe']] ?? [] as $a)
+                                                        <option value="{{ $a->id }}">{{ $a->kode_akun }} - {{ $a->nama_akun }}</option>
+                                                    @endforeach
+                                                </flux:select>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                                <tfoot>
+                                    <tr class="font-semibold">
+                                        <td></td>
+                                        <td class="py-2 pr-3">Jumlah</td>
+                                        <td class="py-2 pr-3 text-right tabular-nums">{{ $angka($sa['total_debit']) }}</td>
+                                        <td class="py-2 pr-3 text-right tabular-nums">{{ $angka($sa['total_kredit']) }}</td>
+                                        <td class="py-2 text-xs font-normal">
+                                            @if(count($sa['belum_dipetakan']))
+                                                <span class="text-red-600">{{ count($sa['belum_dipetakan']) }} baris belum dipilih akunnya</span>
+                                            @elseif(abs($sa['selisih']) > 1)
+                                                <span class="text-red-600">Tidak seimbang: selisih Rp {{ number_format($sa['selisih'], 2, ',', '.') }}</span>
+                                            @else
+                                                <span class="text-emerald-600">✔ Seimbang{{ abs($sa['selisih']) >= 0.01 ? ' (pembulatan Rp '.number_format(abs($sa['selisih']), 2, ',', '.').' ke akun modal)' : '' }}</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        <p class="text-xs text-zinc-500">Hanya bagian Unit Simpan Pinjam (USP) yang dibukukan. Bagian "Simpan Pinjam (SP)" di bawahnya dilewati karena modul simpanan belum tersedia.</p>
+                    @endif
+                </div>
+            @endif
 
             <div class="flex gap-3">
                 <flux:button variant="primary" wire:click="jalankan" wire:loading.attr="disabled">
@@ -224,10 +303,21 @@
                     <tr><td class="px-4 py-2">Pinjaman diimpor</td><td class="px-4 py-2 text-right font-semibold">{{ number_format($hasil['pinjaman_baru'] ?? 0) }}</td></tr>
                     <tr><td class="px-4 py-2">Pinjaman dilewati (sudah pernah diimpor)</td><td class="px-4 py-2 text-right font-semibold">{{ number_format($hasil['pinjaman_dilewati'] ?? 0) }}</td></tr>
                     <tr><td class="px-4 py-2">Baris riwayat angsuran dibuat</td><td class="px-4 py-2 text-right font-semibold">{{ number_format($hasil['angsuran_dibuat'] ?? 0) }}</td></tr>
-                    <tr class="border-t border-zinc-200 dark:border-zinc-700">
-                        <td class="px-4 py-2">Saldo awal piutang dijurnal @if(!empty($hasil['nomor_jurnal']))<span class="text-xs text-zinc-500">({{ $hasil['nomor_jurnal'] }})</span>@endif</td>
-                        <td class="px-4 py-2 text-right font-semibold">Rp {{ number_format($hasil['sisa_pokok_dijurnal'] ?? 0, 0, ',', '.') }}</td>
-                    </tr>
+                    @if(isset($hasil['saldo_awal_lkn']))
+                        <tr class="border-t border-zinc-200 dark:border-zinc-700">
+                            <td class="px-4 py-2">Saldo awal semua akun dari Neraca Percobaan @if(!empty($hasil['nomor_jurnal']))<span class="text-xs text-zinc-500">({{ $hasil['nomor_jurnal'] }})</span>@endif</td>
+                            <td class="px-4 py-2 text-right font-semibold">Rp {{ number_format($hasil['saldo_awal_lkn'], 0, ',', '.') }}</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 py-2">Saldo awal kas (Buku Kas)</td>
+                            <td class="px-4 py-2 text-right font-semibold">Rp {{ number_format($hasil['saldo_kas_awal'] ?? 0, 2, ',', '.') }}</td>
+                        </tr>
+                    @else
+                        <tr class="border-t border-zinc-200 dark:border-zinc-700">
+                            <td class="px-4 py-2">Saldo awal piutang dijurnal @if(!empty($hasil['nomor_jurnal']))<span class="text-xs text-zinc-500">({{ $hasil['nomor_jurnal'] }})</span>@endif</td>
+                            <td class="px-4 py-2 text-right font-semibold">Rp {{ number_format($hasil['sisa_pokok_dijurnal'] ?? 0, 0, ',', '.') }}</td>
+                        </tr>
+                    @endif
                 </tbody>
             </table>
             </div>

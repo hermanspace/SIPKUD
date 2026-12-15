@@ -6,6 +6,7 @@ use App\Models\Anggota;
 use App\Models\AngsuranPinjaman;
 use App\Models\Pinjaman;
 use App\Models\SektorUsaha;
+use App\Support\CoaStandar;
 use App\Support\NamaOrang;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,17 @@ class ImportHistorisService
     private const KOL_SISA_POKOK = 22;
 
     private const KOL_SISA_JASA = 23;
+
+    /** Kolom "pinjaman ke" (urutan pinjaman pemanfaat) - hanya template LAPKEU 2026. */
+    private const KOL_PINJAMAN_KE = 31;
+
+    /** Penanda jurnal saldo awal dari Neraca Percobaan (untuk mencegah dobel). */
+    public const KETERANGAN_SALDO_LKN = 'Saldo awal dari Neraca Percobaan (LKN I)';
+
+    private const BULAN = [
+        'JANUARI' => 1, 'FEBRUARI' => 2, 'MARET' => 3, 'APRIL' => 4, 'MEI' => 5, 'JUNI' => 6,
+        'JULI' => 7, 'AGUSTUS' => 8, 'SEPTEMBER' => 9, 'OKTOBER' => 10, 'NOVEMBER' => 11, 'DESEMBER' => 12,
+    ];
 
     private const BARIS_HEADER = 5;
 
@@ -122,6 +134,7 @@ class ImportHistorisService
         $rows = [];
         $errors = [];
         $maxRow = $lpp->getHighestRow();
+        $adaKolomKe = str_contains(mb_strtolower((string) $this->nilai($lpp, 7, self::KOL_PINJAMAN_KE)), 'pinjaman ke');
 
         for ($r = self::BARIS_DATA_MULAI; $r <= $maxRow; $r++) {
             $no = $this->angka($lpp, $r, self::KOL_NO);
@@ -190,6 +203,7 @@ class ImportHistorisService
                 'bayar_jasa' => round($bayarJasa, 2),
                 'sisa_pokok' => round($sisaPokok, 2),
                 'lunas' => $sisaPokok <= 0.01,
+                'pinjaman_ke' => $adaKolomKe ? (int) ($this->angka($lpp, $r, self::KOL_PINJAMAN_KE) ?? 0) ?: null : null,
             ];
         }
 
@@ -201,8 +215,13 @@ class ImportHistorisService
             $namaUnik[mb_strtolower($row['nama']).'|'.($row['jenis_kelamin'] ?? '')] = true;
         }
 
+        $periode = $this->periodeLaporan($lpp);
+        $lkn = $this->bacaLkn($spreadsheet);
+
         return [
-            'periode' => $this->periodeLaporan($lpp),
+            'periode' => $periode,
+            'tanggal_saldo' => $this->akhirPeriode($periode),
+            'lkn' => $lkn,
             'rows' => $rows,
             'errors' => $errors,
             'ringkasan' => [
@@ -232,15 +251,16 @@ class ImportHistorisService
         int $desaId,
         array $parsed,
         int $unitUsahaId,
-        int $akunPiutangId,
-        int $akunModalId,
+        ?int $akunPiutangId,
+        ?int $akunModalId,
         ?int $userId = null,
         array $keputusan = [],
+        ?array $saldoAwal = null,
     ): array {
         $alias = $keputusan['alias'] ?? [];
         $pisah = $keputusan['pisah'] ?? [];
 
-        return DB::transaction(function () use ($desaId, $parsed, $unitUsahaId, $akunPiutangId, $akunModalId, $userId, $alias, $pisah) {
+        return DB::transaction(function () use ($desaId, $parsed, $unitUsahaId, $akunPiutangId, $akunModalId, $userId, $alias, $pisah, $saldoAwal) {
             $hasil = [
                 'anggota_baru' => 0,
                 'anggota_terhubung' => 0,
@@ -303,6 +323,15 @@ class ImportHistorisService
             }
 
             $hasil['sisa_pokok_dijurnal'] = round($hasil['sisa_pokok_dijurnal'], 2);
+
+            // Mode saldo awal lengkap dari LKN I: piutang sudah termasuk di
+            // dalamnya, jadi jurnal piutang-modal terpisah tidak dibuat.
+            if ($saldoAwal !== null) {
+                $hasil['sisa_pokok_dijurnal'] = 0.0;
+                $hasil = array_replace($hasil, $this->bukukanSaldoAwalLkn($desaId, $unitUsahaId, $saldoAwal));
+
+                return $hasil;
+            }
 
             if ($hasil['sisa_pokok_dijurnal'] > 0) {
                 $jurnal = $this->accountingService->createJurnal([
@@ -368,6 +397,7 @@ class ImportHistorisService
                 'tenor' => $row['tenor'],
                 'pokok' => $row['pokok'],
                 'lunas' => $row['lunas'],
+                'ke' => $row['pinjaman_ke'] ?? null,
             ];
         }
 
@@ -570,7 +600,223 @@ class ImportHistorisService
         return $hasil;
     }
 
+    /**
+     * Susun baris saldo awal LKN I per akun (bersih), siap dibukukan.
+     * Baris yang dipetakan ke akun yang sama digabung. Selisih pembulatan
+     * sampai Rp 1 dibebankan ke baris ekuitas terbesar.
+     *
+     * @param  array<int, array{kode:string, nama:string, debit:float, kredit:float}>  $lkn
+     * @param  array<string, int|string|null>  $peta  kode LKN => akun_id
+     * @return array{baris: array<int, array{akun_id:int, debit:float, kredit:float, nama:string}>, selisih: float, belum_dipetakan: array<int, string>}
+     */
+    public function susunSaldoAwal(array $lkn, array $peta): array
+    {
+        $bersih = [];
+        $nama = [];
+        $belum = [];
+        foreach ($lkn as $b) {
+            $akunId = (int) ($peta[$b['kode']] ?? 0);
+            if ($akunId <= 0) {
+                $belum[] = $b['kode'].' '.$b['nama'];
+
+                continue;
+            }
+            $bersih[$akunId] = ($bersih[$akunId] ?? 0) + $b['debit'] - $b['kredit'];
+            $nama[$akunId][] = $b['kode'].' '.$b['nama'];
+        }
+
+        $baris = [];
+        foreach ($bersih as $akunId => $saldo) {
+            $saldo = round($saldo, 2);
+            if (abs($saldo) < 0.005) {
+                continue;
+            }
+            $baris[] = [
+                'akun_id' => $akunId,
+                'debit' => $saldo > 0 ? $saldo : 0.0,
+                'kredit' => $saldo < 0 ? -$saldo : 0.0,
+                'nama' => implode(', ', $nama[$akunId]),
+            ];
+        }
+
+        $selisih = round(array_sum(array_column($baris, 'debit')) - array_sum(array_column($baris, 'kredit')), 2);
+
+        return ['baris' => $baris, 'selisih' => $selisih, 'belum_dipetakan' => $belum];
+    }
+
+    /** Sudah pernah dibukukan saldo awal LKN I untuk desa + unit ini? */
+    public function saldoAwalLknAda(int $desaId, ?int $unitUsahaId): bool
+    {
+        return \App\Models\Jurnal::withoutGlobalScopes()
+            ->where('desa_id', $desaId)
+            ->where('unit_usaha_id', $unitUsahaId)
+            ->where('keterangan', 'like', self::KETERANGAN_SALDO_LKN.'%')
+            ->where('status', '!=', 'void')
+            ->exists();
+    }
+
+    /**
+     * Bukukan saldo awal: Kas lewat transaksi kas "saldo awal" (agar Buku Kas
+     * ikut benar), sisanya satu jurnal memorial. Lawan kas = baris ekuitas
+     * terbesar, yang di jurnal memorial dikurangi sebesar saldo kas.
+     *
+     * @param  array{tanggal:string, baris:array, akun_kas_id:?int, periode:?string}  $saldoAwal
+     * @return array{saldo_awal_lkn: float, nomor_jurnal: ?string, saldo_kas_awal: float}
+     */
+    private function bukukanSaldoAwalLkn(int $desaId, int $unitUsahaId, array $saldoAwal): array
+    {
+        if ($this->saldoAwalLknAda($desaId, $unitUsahaId)) {
+            throw new \RuntimeException('Saldo awal dari Neraca Percobaan sudah pernah dibukukan untuk unit ini.');
+        }
+
+        $baris = $saldoAwal['baris'];
+        $selisih = round(array_sum(array_column($baris, 'debit')) - array_sum(array_column($baris, 'kredit')), 2);
+        if (abs($selisih) > 1) {
+            throw new \RuntimeException('Neraca Percobaan tidak seimbang (selisih Rp '.number_format($selisih, 2, ',', '.').').');
+        }
+
+        // Baris ekuitas (kredit) terbesar menampung pembulatan dan menjadi lawan kas.
+        $tipe = \App\Models\Akun::whereIn('id', array_column($baris, 'akun_id'))->pluck('tipe_akun', 'id');
+        $iLawan = null;
+        foreach ($baris as $i => $b) {
+            if (($tipe[$b['akun_id']] ?? null) === 'ekuitas' && $b['kredit'] > 0
+                && ($iLawan === null || $b['kredit'] > $baris[$iLawan]['kredit'])) {
+                $iLawan = $i;
+            }
+        }
+        if ($iLawan === null) {
+            throw new \RuntimeException('Neraca Percobaan tidak memuat akun modal (ekuitas) bersaldo kredit.');
+        }
+        $baris[$iLawan]['kredit'] = round($baris[$iLawan]['kredit'] + $selisih, 2);
+
+        $tanggal = $saldoAwal['tanggal'];
+        $label = self::KETERANGAN_SALDO_LKN.($saldoAwal['periode'] ? ' '.$saldoAwal['periode'] : '');
+
+        // Kas
+        $saldoKas = 0.0;
+        $akunKasId = $saldoAwal['akun_kas_id'] ?? null;
+        foreach ($baris as $i => $b) {
+            if ($akunKasId && $b['akun_id'] === (int) $akunKasId && $b['debit'] > 0) {
+                $saldoKas = $b['debit'];
+                unset($baris[$i]);
+            }
+        }
+        if ($saldoKas > 0) {
+            $sudahAda = \App\Models\TransaksiKas::withoutGlobalScopes()
+                ->where('desa_id', $desaId)->where('unit_usaha_id', $unitUsahaId)
+                ->where('jenis_transaksi', 'saldo_awal')->exists();
+            if ($sudahAda) {
+                throw new \RuntimeException('Saldo awal kas unit ini sudah diisi. Hapus dulu di menu Saldo Awal Kas, atau impor tanpa saldo awal LKN I.');
+            }
+
+            $lawanId = $baris[$iLawan]['akun_id'];
+            $baris[$iLawan]['kredit'] = round($baris[$iLawan]['kredit'] - $saldoKas, 2);
+
+            $trx = \App\Models\TransaksiKas::create([
+                'desa_id' => $desaId,
+                'unit_usaha_id' => $unitUsahaId,
+                'tanggal_transaksi' => $tanggal,
+                'uraian' => $label.' - kas',
+                'jenis_transaksi' => 'saldo_awal',
+                'akun_kas_id' => $akunKasId,
+                'akun_lawan_id' => $lawanId,
+                'jumlah' => $saldoKas,
+            ]);
+            $this->accountingService->createJurnal([
+                'desa_id' => $desaId,
+                'unit_usaha_id' => $unitUsahaId,
+                'tanggal_transaksi' => $tanggal,
+                'jenis_jurnal' => 'kas_harian',
+                'keterangan' => $label.' - kas',
+                'status' => 'posted',
+                'transaksi_kas_id' => $trx->id,
+                'details' => [
+                    ['akun_id' => $akunKasId, 'posisi' => 'debit', 'jumlah' => $saldoKas, 'keterangan' => 'Saldo awal kas'],
+                    ['akun_id' => $lawanId, 'posisi' => 'kredit', 'jumlah' => $saldoKas, 'keterangan' => 'Saldo awal kas'],
+                ],
+            ], allowClosedPeriod: true);
+        }
+
+        $details = [];
+        foreach ($baris as $b) {
+            foreach (['debit', 'kredit'] as $posisi) {
+                if ($b[$posisi] > 0.004) {
+                    $details[] = ['akun_id' => $b['akun_id'], 'posisi' => $posisi, 'jumlah' => $b[$posisi], 'keterangan' => 'LKN I: '.$b['nama']];
+                }
+            }
+        }
+
+        $jurnal = $this->accountingService->createJurnal([
+            'desa_id' => $desaId,
+            'unit_usaha_id' => $unitUsahaId,
+            'tanggal_transaksi' => $tanggal,
+            'jenis_jurnal' => 'memorial',
+            'keterangan' => $label,
+            'status' => 'posted',
+            'details' => $details,
+        ], allowClosedPeriod: true);
+
+        return [
+            'saldo_awal_lkn' => round(array_sum(array_column($saldoAwal['baris'], 'debit')), 2),
+            'saldo_kas_awal' => $saldoKas,
+            'nomor_jurnal' => $jurnal->nomor_jurnal,
+        ];
+    }
+
     // ------------------------------------------------------------- internal
+
+    /**
+     * Baca bagian USP Neraca Percobaan (LKN I): saldo akhir per kode akun.
+     * Berhenti di baris "JUMLAH NERACA" pertama (bagian SP di bawahnya dilewati).
+     *
+     * @return array<int, array{kode:string, nama:string, tipe:string, debit:float, kredit:float}>
+     */
+    private function bacaLkn($spreadsheet): array
+    {
+        $lkn = $this->cariSheet($spreadsheet, 'LKN I');
+        if (! $lkn) {
+            return [];
+        }
+
+        $hasil = [];
+        $maxRow = min(200, $lkn->getHighestRow());
+        for ($r = 1; $r <= $maxRow; $r++) {
+            $a = trim((string) $this->nilai($lkn, $r, 1));
+            if (str_starts_with(strtoupper($a), 'JUMLAH NERACA')) {
+                break;
+            }
+            if (! preg_match('/^\d{2,3}$/', $a)) {
+                continue;
+            }
+            $tipe = CoaStandar::tipeDariKodeLkn($a);
+            $debit = $this->angka($lkn, $r, 7) ?? 0.0;   // G = saldo akhir debet
+            $kredit = $this->angka($lkn, $r, 8) ?? 0.0;  // H = saldo akhir kredit
+            if ($tipe === null || (abs($debit) < 0.005 && abs($kredit) < 0.005)) {
+                continue;
+            }
+            // Nilai negatif di sisi debet (mis. akumulasi penyusutan) = saldo kredit.
+            $bersih = $debit - $kredit;
+            $hasil[] = [
+                'kode' => $a,
+                'nama' => trim(preg_replace('/\s+/', ' ', (string) $this->nilai($lkn, $r, 2))),
+                'tipe' => $tipe,
+                'debit' => round(max(0, $bersih), 2),
+                'kredit' => round(max(0, -$bersih), 2),
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /** "NOVEMBER 2026" -> "2026-11-30". */
+    private function akhirPeriode(?string $periode): ?string
+    {
+        if ($periode && preg_match('/([A-Za-z]+)\s+(\d{4})/', $periode, $m) && isset(self::BULAN[strtoupper($m[1])])) {
+            return Carbon::create((int) $m[2], self::BULAN[strtoupper($m[1])], 1)->endOfMonth()->toDateString();
+        }
+
+        return null;
+    }
 
     private function anggotaUntuk(int $desaId, array $row, ?int $userId, array &$cache, array &$hasil, bool $terpisah = false): Anggota
     {
