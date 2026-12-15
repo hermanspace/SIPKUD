@@ -28,7 +28,13 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  */
 class ImportHistorisService
 {
-    /** Kolom (1-based) pada sheet LPP-UEK - template seragam kabupaten. */
+    /**
+     * Nama sheet LPP yang dikenali: "LPP-UEK" (template lama UEK-SP) dan
+     * "LPP USP" (template LAPKEU 2026 UED-SP/USP). Tata letak kolomnya sama.
+     */
+    public const SHEET_LPP = ['LPP-UEK', 'LPP USP'];
+
+    /** Kolom (1-based) pada sheet LPP - template seragam kabupaten. */
     private const KOL_NO = 1;
 
     private const KOL_SPPK = 2;
@@ -92,7 +98,7 @@ class ImportHistorisService
         // besar (Monitoring 1200+ baris x 59 kolom) yang tidak relevan.
         $dibutuhkan = [];
         foreach ($reader->listWorksheetNames($path) as $sheetName) {
-            if (strcasecmp(trim($sheetName), 'LPP-UEK') === 0
+            if (in_array(strtoupper(trim($sheetName)), self::SHEET_LPP, true)
                 || strcasecmp(trim($sheetName), 'LKN I') === 0) {
                 $dibutuhkan[] = $sheetName;
             }
@@ -103,9 +109,12 @@ class ImportHistorisService
 
         $spreadsheet = $reader->load($path);
 
-        $lpp = $this->cariSheet($spreadsheet, 'LPP-UEK');
+        $lpp = null;
+        foreach (self::SHEET_LPP as $namaSheet) {
+            $lpp ??= $this->cariSheet($spreadsheet, $namaSheet);
+        }
         if (! $lpp) {
-            throw new \RuntimeException('Sheet "LPP-UEK" tidak ditemukan di file. Pastikan file adalah laporan bulanan UEK-SP template kabupaten.');
+            throw new \RuntimeException('Sheet "LPP USP" / "LPP-UEK" tidak ditemukan di file. Pastikan file adalah laporan keuangan bulanan (LAPKEU) UED-SP template kabupaten.');
         }
 
         $this->verifikasiTemplate($lpp);
@@ -302,7 +311,7 @@ class ImportHistorisService
                     'tanggal_transaksi' => now()->toDateString(),
                     'jenis_jurnal' => 'memorial',
                     'keterangan' => sprintf(
-                        'Saldo awal piutang - impor data historis Excel LPP-UEK%s',
+                        'Saldo awal piutang - impor data historis Excel LAPKEU%s',
                         $parsed['periode'] ? ' ('.$parsed['periode'].')' : ''
                     ),
                     'status' => 'posted',
@@ -699,7 +708,7 @@ class ImportHistorisService
             if (strcasecmp($nilai, $harap) !== 0) {
                 throw new \RuntimeException(sprintf(
                     'Template tidak sesuai: sel baris %d kolom %d seharusnya "%s", terbaca "%s". '.
-                    'File ini tampaknya bukan template LPP-UEK standar kabupaten.',
+                    'File ini tampaknya bukan template LPP standar kabupaten.',
                     $r, $c, $harap, $nilai
                 ));
             }

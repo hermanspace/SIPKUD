@@ -2,7 +2,7 @@
     <div>
         <flux:heading size="xl">Impor Data Historis</flux:heading>
         <flux:heading size="sm" class="mt-2 text-zinc-600 dark:text-zinc-400">
-            Muat riwayat pemanfaat dan pinjaman dari file Excel UEK-SP lama (sheet LPP-UEK)
+            Muat riwayat pemanfaat dan pinjaman dari file Excel laporan bulanan (LAPKEU) UED-SP
         </flux:heading>
     </div>
 
@@ -17,7 +17,7 @@
         <flux:card class="space-y-4">
             <flux:heading size="lg">1. Unggah File Excel</flux:heading>
             <div class="text-sm text-zinc-600 dark:text-zinc-400 space-y-1">
-                <p>Gunakan <b>file laporan bulan terakhir</b> desa Anda (format .xls template kabupaten). Sheet LPP-UEK di dalamnya sudah memuat seluruh riwayat kumulatif, jadi cukup satu file.</p>
+                <p>Gunakan <b>file laporan bulan terakhir</b> desa Anda (format .xls/.xlsx template kabupaten, mis. <i>LAPKEU NOVEMBER 2026.xls</i>). Sheet <b>LPP USP</b> (atau LPP-UEK pada template lama) di dalamnya sudah memuat seluruh riwayat kumulatif, jadi cukup satu file.</p>
                 <p>Yang akan diimpor: data anggota (dengan NIK sementara), seluruh pinjaman (aktif dan lunas), riwayat angsuran, serta satu jurnal memorial saldo awal piutang. Kas tidak tersentuh.</p>
             </div>
             <div>
@@ -63,7 +63,7 @@
             {{-- Kontrol silang LPP vs LKN I --}}
             @if(($kontrol['cocok'] ?? null) === true)
                 <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-800 dark:text-emerald-200">
-                    ✔ Pemeriksaan silang <b>COCOK</b>: total sisa pinjaman di LPP-UEK sama dengan saldo akun Piutang di Neraca Percobaan (LKN I) — Rp {{ number_format($kontrol['saldo_piutang_lkn'], 0, ',', '.') }}. File sehat.
+                    ✔ Pemeriksaan silang <b>COCOK</b>: total sisa pinjaman di sheet LPP sama dengan saldo akun Piutang di Neraca Percobaan (LKN I) — Rp {{ number_format($kontrol['saldo_piutang_lkn'], 0, ',', '.') }}. File sehat.
                 </div>
             @elseif(($kontrol['cocok'] ?? null) === false)
                 <div class="p-3 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-sm text-red-800 dark:text-red-200">

@@ -15,6 +15,7 @@ use App\Services\ImportHistorisService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xls;
 
@@ -141,6 +142,20 @@ it('alur Livewire lengkap: unggah, tinjau, tulis', function () {
         ->assertSee('Impor Selesai');
 
     expect(Pinjaman::withoutGlobalScopes()->where('desa_id', $this->desa->id)->count())->toBe(4);
+});
+
+it('menerima template LAPKEU 2026 dengan sheet "LPP USP"', function () {
+    $reader = IOFactory::createReader('Xls');
+    $spreadsheet = $reader->load(fixtureLapkeu());
+    $spreadsheet->getSheetByName('LPP-UEK ')->setTitle('LPP USP');
+    $baru = tempnam(sys_get_temp_dir(), 'lapkeu').'.xls';
+    (new Xls($spreadsheet))->save($baru);
+
+    $parsed = app(ImportHistorisService::class)->parse($baru);
+
+    expect($parsed['ringkasan']['jumlah_pinjaman'])->toBe(4)
+        ->and($parsed['ringkasan']['total_sisa_pokok'])->toEqual(3200000.0)
+        ->and($parsed['kontrol']['cocok'])->toBeTrue();
 });
 
 it('menolak file yang bukan template LPP-UEK', function () {

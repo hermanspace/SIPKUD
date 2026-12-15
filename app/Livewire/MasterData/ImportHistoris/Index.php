@@ -14,7 +14,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
- * Impor data historis pemanfaat + pinjaman dari Excel UEK-SP (sheet LPP-UEK).
+ * Impor data historis pemanfaat + pinjaman dari Excel LAPKEU UED-SP (sheet LPP USP / LPP-UEK).
  * Alur: unggah -> tinjau (ringkasan + kontrol + galat) -> tulis -> hasil.
  */
 #[Layout('components.layouts.app', ['title' => 'Impor Data Historis'])]
