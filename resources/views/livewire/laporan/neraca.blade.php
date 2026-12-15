@@ -69,12 +69,16 @@
             </div>
             @endif
             <div>
-                <flux:select wire:model.live="unitUsahaId" label="Unit Usaha">
-                    <option value="">Semua Unit</option>
-                    @foreach($units as $unit)
-                        <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
-                    @endforeach
-                </flux:select>
+                @if(\App\Support\UnitAktif::id())
+                    @include('partials.unit-aktif-field')
+                @else
+                    <flux:select wire:model.live="unitUsahaId" label="Unit Usaha">
+                        <option value="">Semua Unit</option>
+                        @foreach($units as $unit)
+                            <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
+                        @endforeach
+                    </flux:select>
+                @endif
             </div>
             <div>
                 <flux:select wire:model.live="bulan" label="Bulan">

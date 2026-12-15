@@ -16,12 +16,16 @@
             @if($desas->count() > 1)
                 <x-desa-picker :desas="$desas" />
             @endif
-            <flux:select wire:model.live="unitUsahaId" label="Unit Usaha">
-                <option value="">Semua Unit</option>
-                @foreach($units as $unit)
-                    <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
-                @endforeach
-            </flux:select>
+            @if(\App\Support\UnitAktif::id())
+                @include('partials.unit-aktif-field')
+            @else
+                <flux:select wire:model.live="unitUsahaId" label="Unit Usaha">
+                    <option value="">Semua Unit</option>
+                    @foreach($units as $unit)
+                        <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
+                    @endforeach
+                </flux:select>
+            @endif
             <flux:select wire:model.live="bulan" label="Bulan">
                 @for($m = 1; $m <= 12; $m++)
                     <option value="{{ $m }}">{{ \Carbon\Carbon::create(null, $m, 1)->translatedFormat('F') }}</option>

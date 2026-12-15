@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Laporan;
 
+use App\Livewire\Concerns\KunciUnitAktif;
 use App\Models\Desa;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
@@ -15,6 +16,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app', ['title' => 'Laporan Perubahan Ekuitas'])]
 class PerubahanEkuitas extends Component
 {
+    use KunciUnitAktif;
+
     public int $bulan;
 
     public int $tahun;

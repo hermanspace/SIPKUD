@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Periode;
 
+use App\Livewire\Concerns\KunciUnitAktif;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
 use App\Services\AlokasiShuService;
@@ -14,6 +15,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app', ['title' => 'Tutup Buku Tahunan'])]
 class TutupTahun extends Component
 {
+    use KunciUnitAktif;
+
     public int $tahun;
 
     public ?int $unitUsahaId = null;

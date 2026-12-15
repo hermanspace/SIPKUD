@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Periode;
 
+use App\Livewire\Concerns\KunciUnitAktif;
 use App\Models\NeracaSaldo;
 use App\Models\UnitUsaha;
 use App\Services\AccountingService;
@@ -14,6 +15,10 @@ use Livewire\Component;
 #[Layout('components.layouts.app', ['title' => 'Manajemen Periode Akuntansi'])]
 class Index extends Component
 {
+    use KunciUnitAktif;
+
+    protected string $propertiUnit = 'selectedUnitUsahaId';
+
     public ?int $selectedDesaId = null;
 
     public ?int $selectedUnitUsahaId = null;
