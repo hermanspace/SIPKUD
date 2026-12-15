@@ -36,7 +36,7 @@ it('setelah login Admin Desa diarahkan ke layar pilih unit', function () {
 
     $this->actingAs($this->admin)->get(route('pilih-unit'))
         ->assertOk()
-        ->assertSee('Pilih unit yang akan dikerjakan')
+        ->assertSee('Pilih Unit Usaha')
         ->assertSee('Unit Simpan Pinjam')
         ->assertSee('Unit Ketapang')
         ->assertSee('Segera hadir')
